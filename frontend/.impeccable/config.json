@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/pages/ProductDetail.js"
+        ],
+        "createdAt": "2026-11-29T01:15:58.885Z",
+        "reason": "agent: violet #7E22CE is the established Nengoo brand palette (project memory: do not introduce another palette); flat brand text, no gradient"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/seller/AiDraftPanel.js"
+        ],
+        "createdAt": "2026-11-29T01:15:59.047Z",
+        "reason": "agent: violet #7E22CE is the established Nengoo brand palette (project memory: do not introduce another palette); flat brand text, no gradient"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/seller/SellerProducts.js"
+        ],
+        "createdAt": "2026-11-29T01:15:59.259Z",
+        "reason": "agent: violet #7E22CE is the established Nengoo brand palette (project memory: do not introduce another palette); flat brand text, no gradient"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/components/product/ProductCard.js"
+        ],
+        "createdAt": "2026-11-29T01:15:59.445Z",
+        "reason": "agent: gray-600 on gray-300 is the disabled button state only, pre-existing"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/components/pages/ProductDetail.js"
+        ],
+        "createdAt": "2026-11-29T01:15:59.593Z",
+        "reason": "agent: gray-600 on gray-300 is the disabled button state only, pre-existing"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/pages/ProductCatalog.js"
+        ],
+        "createdAt": "2026-11-29T01:34:52.488Z",
+        "reason": "agent: violet #7E22CE is the established Nengoo brand palette (project memory: do not introduce another palette); flat brand text, no gradient"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/pages/PickupPointsMap.js"
+        ],
+        "createdAt": "2026-11-29T01:34:52.629Z",
+        "reason": "agent: violet #7E22CE is the established Nengoo brand palette (project memory: do not introduce another palette); flat brand text, no gradient"
+      }
+    ]
+  }
+}

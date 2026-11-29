@@ -1,15 +1,32 @@
 import React, { useId } from 'react';
-import { MEAL_ORDERS, PRODUCT_CONDITIONS, PRODUCT_KINDS, isArticle, isMeal, isService, withKind } from '../../lib/productRules';
+import { MEAL_ORDERS, OFFERS, PRODUCT_KINDS, conditionsFor, hasCondition, isMeal, isProperty, isVehicle, kindOf, offerOf, withKind } from '../../lib/productRules';
 
 // Marque, état et caractéristiques d'un produit (formulaires vendeur et admin).
 // Les caractéristiques sont des paires libres « Taille : M », « Matière : Coton »,
 // gardées en liste (specList) pendant la saisie : voir withSpecList().
-// Exemples de valeurs pour les caractéristiques proposées d'un plat
-const MEAL_SPEC_EXAMPLES = {
+// Exemples de valeurs pour les caractéristiques proposées (plat, bien, véhicule)
+const SPEC_EXAMPLES = {
   Portion: 'Pour 1 personne',
   Accompagnement: 'Miondo, plantain ou riz',
   'Temps de préparation': '30 min',
   Piment: 'À part, sur demande',
+  // Bien immobilier
+  'Type de bien': 'Studio, appartement, villa, chambre…',
+  Ville: 'Douala',
+  Quartier: 'Bonapriso',
+  Chambres: '2',
+  'Salles de bain': '1',
+  Voyageurs: '4 personnes',
+  Superficie: '65 m²',
+  'Équipements': 'Wi-Fi, climatisation, parking, groupe électrogène',
+  // Véhicule
+  'Modèle': 'Corolla',
+  'Année': '2015',
+  'Kilométrage': '120 000 km',
+  Carburant: 'Essence',
+  'Boîte de vitesses': 'Automatique',
+  Places: '5',
+  Couleur: 'Gris',
 };
 
 const ProductDetailsFields = ({ value, onChange }) => {
@@ -21,8 +38,8 @@ const ProductDetailsFields = ({ value, onChange }) => {
 
   return (
     <div className="space-y-4">
-      {/* Un plat n'a ni marque ni état */}
-      {!isMeal(value) && <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Un plat n'a ni marque ni état, un logement non plus */}
+      {!isMeal(value) && !isProperty(value) && <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label className="adm-label" htmlFor={`${id}-brand`}>Marque</label>
           <input
@@ -30,11 +47,11 @@ const ProductDetailsFields = ({ value, onChange }) => {
             type="text"
             value={value.brand || ''}
             onChange={(e) => onChange({ ...value, brand: e.target.value })}
-            placeholder="Ex. : Samsung, Zara, artisanal"
+            placeholder={isVehicle(value) ? 'Ex. : Toyota, Hyundai, Yamaha' : 'Ex. : Samsung, Zara, artisanal'}
             className="adm-input"
           />
         </div>
-        {isArticle(value) && <div>
+        {hasCondition(value) && <div>
           <label className="adm-label" htmlFor={`${id}-condition`}>État</label>
           <select
             id={`${id}-condition`}
@@ -43,15 +60,15 @@ const ProductDetailsFields = ({ value, onChange }) => {
             className="adm-input"
           >
             <option value="">Non précisé</option>
-            {PRODUCT_CONDITIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {conditionsFor(value).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </div>}
       </div>}
 
       <fieldset>
         <legend className="adm-label">Caractéristiques</legend>
-        {isMeal(value) && (
-          <p className="-mt-1 mb-2 text-xs text-gray-500">Remplissez celles qui comptent pour ce plat : les lignes laissées vides ne s'affichent pas.</p>
+        {kindOf(value) !== 'product' && kindOf(value) !== 'service' && (
+          <p className="-mt-1 mb-2 text-xs text-gray-500">Remplissez celles qui comptent pour {isMeal(value) ? 'ce plat' : 'cette annonce'} : les lignes laissées vides ne s'affichent pas.</p>
         )}
         <div className="space-y-2">
           {specs.map(([key, val], index) => (
@@ -60,7 +77,7 @@ const ProductDetailsFields = ({ value, onChange }) => {
                 type="text"
                 value={key}
                 onChange={(e) => updateSpec(index, e.target.value, val)}
-                placeholder={isMeal(value) ? 'Portion' : 'Taille'}
+                placeholder={isMeal(value) ? 'Portion' : isProperty(value) ? 'Chambres' : 'Taille'}
                 aria-label="Nom de la caractéristique"
                 className="adm-input flex-1"
               />
@@ -68,7 +85,7 @@ const ProductDetailsFields = ({ value, onChange }) => {
                 type="text"
                 value={val}
                 onChange={(e) => updateSpec(index, key, e.target.value)}
-                placeholder={isMeal(value) ? (MEAL_SPEC_EXAMPLES[key] || 'Pour 1 personne') : 'M'}
+                placeholder={SPEC_EXAMPLES[key] || (isMeal(value) ? 'Pour 1 personne' : 'M')}
                 aria-label="Valeur"
                 className="adm-input flex-1"
               />
@@ -130,11 +147,12 @@ const ChoiceCards = ({ legend, name, options, current, onPick, columns }) => (
 
 /**
  * Type d'annonce, en tête des formulaires. « Plat » seulement pour un
- * restaurant (restaurant), ou pour une annonce qui est déjà un plat.
+ * restaurant (restaurant), ou pour une annonce qui est déjà un plat. Un bien
+ * ou un véhicule choisit ensuite son offre (vente, location).
  */
 export const ProductKindField = ({ value, onChange, restaurant = false }) => {
   const id = useId();
-  const current = isService(value) ? 'service' : isMeal(value) ? 'meal' : 'product';
+  const current = kindOf(value);
   const kinds = PRODUCT_KINDS.filter((kind) => !kind.restaurantOnly || restaurant || current === kind.value);
   return (
     <div className="space-y-4">
@@ -143,7 +161,7 @@ export const ProductKindField = ({ value, onChange, restaurant = false }) => {
         name={`${id}-kind`}
         options={kinds}
         current={current}
-        columns={kinds.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}
+        columns={kinds.length > 2 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'}
         onPick={(kind) => onChange(withKind(value, kind))}
       />
       {current === 'meal' && (
@@ -154,6 +172,16 @@ export const ProductKindField = ({ value, onChange, restaurant = false }) => {
           current={value.mealOrder === 'whatsapp' ? 'whatsapp' : 'online'}
           columns="sm:grid-cols-2"
           onPick={(mealOrder) => onChange({ ...value, mealOrder })}
+        />
+      )}
+      {OFFERS[current] && (
+        <ChoiceCards
+          legend={current === 'property' ? 'Ce bien est proposé en' : 'Ce véhicule est proposé en'}
+          name={`${id}-offer`}
+          options={OFFERS[current]}
+          current={offerOf(value)}
+          columns={OFFERS[current].length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}
+          onPick={(offer) => onChange({ ...value, offer })}
         />
       )}
     </div>

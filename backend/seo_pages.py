@@ -122,7 +122,7 @@ def product_page(product: dict, seller: Optional[dict], crumbs: List[tuple], sit
     city = (seller or {}).get("city")
     image = image or product_image(product)
     # Comme isAvailable (frontend/src/lib/productRules.js)
-    in_stock = (product.get("kind") == "service"
+    in_stock = (product.get("kind") in ("service", "property", "vehicle")
                 or (product.get("kind") == "meal" and product.get("mealOrder") == "whatsapp")
                 or (product.get("stock") or 0) > 0)
 

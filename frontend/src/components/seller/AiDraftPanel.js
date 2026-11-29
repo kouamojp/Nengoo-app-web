@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { isArticle, isMeal, isService } from '../../lib/productRules';
+import { hasCondition, isArticle, kindOf } from '../../lib/productRules';
 
 // Étapes affichées pendant la génération : la dernière reste jusqu'à la réponse
 const STEPS = [
@@ -65,7 +65,7 @@ const AiDraftPanel = ({ product, imageUrls = [], language = 'fr', onDraft }) => 
           imageUrls: photos,
           price,
           category: product.category,
-          kind: isService(product) ? 'service' : isMeal(product) ? 'meal' : 'product',
+          kind: kindOf(product),
           language: language === 'en' ? 'en' : 'fr',
         }),
       });
@@ -117,7 +117,7 @@ export const applyDraft = (product, draft) => ({
   description: draft.description || product.description,
   specList: Object.entries(draft.specs || {}),
   brand: draft.brand || '',
-  condition: !isArticle(product) ? '' : (draft.condition || product.condition || ''),
+  condition: !hasCondition(product) ? '' : (draft.condition || product.condition || ''),
   colors: !isArticle(product) ? [] : (draft.colors?.length ? draft.colors : product.colors),
 });
 

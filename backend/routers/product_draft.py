@@ -26,7 +26,7 @@ class DraftRequest(BaseModel):
     imageUrls: List[str] = Field(default_factory=list, max_length=drafts.MAX_IMAGES)
     price: float = Field(gt=0)
     category: str = Field(min_length=1, max_length=120)
-    kind: Literal["product", "service", "meal"] = "product"
+    kind: Literal["product", "service", "meal", "property", "vehicle"] = "product"
     language: Literal["fr", "en"] = "fr"
 
 

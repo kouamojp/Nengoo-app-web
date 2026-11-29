@@ -376,11 +376,19 @@ def _normalize_colors(colors: Optional[List[str]]) -> List[str]:
 ProductCondition = Literal["new", "used", "refurbished"]
 # Produit vendu en ligne (panier, stock), service (prestation : le client
 # contacte le vendeur sur WhatsApp ; ni panier, ni stock, ni état) ou plat
-# (restaurants seulement : commandé en ligne ou sur WhatsApp, voir MealOrder)
-ProductKind = Literal["product", "service", "meal"]
+# (restaurants seulement : commandé en ligne ou sur WhatsApp, voir MealOrder),
+# bien immobilier ou véhicule (contact WhatsApp comme un service, voir Offer)
+ProductKind = Literal["product", "service", "meal", "property", "vehicle"]
 # Plat : « online » = panier et portions disponibles (stock) ; « whatsapp » =
 # le client contacte le restaurant, comme pour un service
 MealOrder = Literal["online", "whatsapp"]
+# Bien immobilier ou véhicule : vendu (prix total) ou loué (prix par nuit,
+# par mois ou par jour). Sans objet pour les autres types (None).
+Offer = Literal["sale", "rent_night", "rent_month", "rent_day"]
+OFFERS_BY_KIND = {
+    "property": ("rent_night", "rent_month", "sale"),
+    "vehicle": ("sale", "rent_day"),
+}
 
 class Product(BaseModel):
     id: str = Field(default_factory=lambda: f"prod_{str(uuid.uuid4())[:8]}")
@@ -412,6 +420,7 @@ class Product(BaseModel):
     condition: Optional[ProductCondition] = None
     kind: ProductKind = "product"
     mealOrder: Optional[MealOrder] = None
+    offer: Optional[Offer] = None
     # Services : numéro WhatsApp du vendeur, ajouté aux réponses (non stocké)
     sellerWhatsapp: Optional[str] = None
     # Logo de la boutique, ajouté aux réponses (non stocké) : image de
@@ -446,6 +455,7 @@ class ProductCreate(BaseModel):
     specs: Optional[Dict[str, str]] = {}
     kind: ProductKind = "product"
     mealOrder: Optional[MealOrder] = None
+    offer: Optional[Offer] = None
 
     @field_validator("colors")
     @classmethod
@@ -469,6 +479,7 @@ class ProductUpdate(BaseModel):
     specs: Optional[Dict[str, str]] = None
     kind: Optional[ProductKind] = None
     mealOrder: Optional[MealOrder] = None
+    offer: Optional[Offer] = None
 
     @field_validator("colors")
     @classmethod
@@ -1601,15 +1612,27 @@ PRODUCT_SORTS = {
 
 
 def whatsapp_only(product: dict) -> bool:
-    """Se commande sur WhatsApp, pas au panier : service, ou plat « whatsapp »."""
+    """Se commande sur WhatsApp, pas au panier : service, bien immobilier,
+    véhicule, ou plat « whatsapp »."""
     kind = product.get("kind")
-    return kind == "service" or (kind == "meal" and product.get("mealOrder") == "whatsapp")
+    return kind in ("service", "property", "vehicle") or (kind == "meal" and product.get("mealOrder") == "whatsapp")
 
 
 def service_fields(data: dict) -> dict:
     """Un service n'a ni stock, ni état, ni couleurs ; un plat ni état ni
-    couleurs, et pas de stock s'il se commande sur WhatsApp."""
+    couleurs, et pas de stock s'il se commande sur WhatsApp. Un bien
+    immobilier ou un véhicule n'a pas de stock ; seul un véhicule a un état
+    (neuf, occasion). Le mode d'offre (offer) ne concerne qu'eux."""
     kind = data.get("kind")
+    if kind in OFFERS_BY_KIND:
+        if data.get("offer") not in OFFERS_BY_KIND[kind]:
+            data["offer"] = OFFERS_BY_KIND[kind][0]
+        data.update({"mealOrder": None, "stock": 0, "colors": []})
+        if kind == "property" or data.get("condition") == "refurbished":
+            data["condition"] = None
+        return data
+    if kind is not None:
+        data["offer"] = None
     if kind == "meal":
         data["mealOrder"] = data.get("mealOrder") or "online"
         data.update({"condition": None, "colors": []})
@@ -2152,9 +2175,19 @@ async def update_product(product_id: str, product_data: ProductUpdate, backgroun
         update_data.pop("kind", None)
     if update_data.get("mealOrder") is None:
         update_data.pop("mealOrder", None)
-    if "kind" in update_data or "mealOrder" in update_data:
-        current = await db.products.find_one({"id": product_id}, {"kind": 1, "mealOrder": 1, "sellerId": 1}) or {}
+    if update_data.get("offer") is None:
+        update_data.pop("offer", None)
+    if "kind" in update_data or "mealOrder" in update_data or "offer" in update_data:
+        current = await db.products.find_one({"id": product_id}, {"kind": 1, "mealOrder": 1, "offer": 1, "sellerId": 1}) or {}
         kind = update_data.get("kind") or current.get("kind") or "product"
+        if kind in OFFERS_BY_KIND:
+            # Bien ou véhicule : le type est rappelé pour que service_fields
+            # vérifie l'offre (ou garde l'offre actuelle)
+            update_data["kind"] = kind
+            update_data.setdefault("offer", current.get("offer"))
+        elif "offer" in update_data and "kind" not in update_data:
+            # Offre sans objet hors des biens et véhicules
+            update_data.pop("offer", None)
         if kind == "meal":
             if current.get("kind") != "meal":
                 await check_meal_allowed(current.get("sellerId"))
@@ -3669,7 +3702,8 @@ async def process_checkout(checkout_data: CheckoutRequest, background_tasks: Bac
             name = product_info["name"].strip() if product_info else "Un produit"
             raise HTTPException(status_code=400, detail=f"« {name} » n'est plus en vente : retirez-le de votre panier.")
         if whatsapp_only(product_info):
-            what = "un service" if product_info.get("kind") == "service" else "un plat à commander sur WhatsApp"
+            what = {"service": "un service", "property": "un bien immobilier",
+                    "vehicle": "un véhicule"}.get(product_info.get("kind"), "un plat à commander sur WhatsApp")
             raise HTTPException(status_code=400, detail=f"« {product_info['name'].strip()} » est {what} : contactez le vendeur sur WhatsApp et retirez-le de votre panier.")
         if item.quantity > (product_info.get("stock") or 0):
             raise HTTPException(status_code=400, detail=f"Stock insuffisant pour « {product_info['name'].strip()} » : {product_info.get('stock') or 0} disponible(s).")

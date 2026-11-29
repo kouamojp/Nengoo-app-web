@@ -17,7 +17,8 @@ import "yet-another-react-lightbox/styles.css";
 import { listImage, previewImage, cardImage, imageFallback, isLogoImage, NENGOO_IMAGE } from '../../lib/productImages';
 import { numberFormat } from '../../lib/numberFormat';
 import { trackViewItem } from '../../lib/analytics';
-import { isAvailable, isMeal, isWhatsappOnly } from '../../lib/productRules';
+import { isAvailable, isListing, isMeal, isProperty, isRental, isWhatsappOnly, priceSuffix } from '../../lib/productRules';
+import RentalRequestFields, { rentalEstimate } from '../product/RentalRequestFields';
 import { categoryUrl, sellerUrl } from '../../lib/slug';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
@@ -94,6 +95,8 @@ const ProductDetail = (props) => {
   const [loading, setLoading] = useState(true);
   const [showSendMessageModal, setShowSendMessageModal] = useState(false);
   const [showShopAbout, setShowShopAbout] = useState(false);
+  // Location (bien, véhicule) : dates et voyageurs repris dans le message WhatsApp
+  const [rentRequest, setRentRequest] = useState({ from: '', to: '', guests: '' });
   const closeShopAbout = useCallback(() => setShowShopAbout(false), []);
 
   // Visite de la fiche (classement « À la une ») : une par fiche et par session
@@ -275,6 +278,7 @@ const ProductDetail = (props) => {
       sellerId: seller.id,
       sellerName: seller.businessName,
       language,
+      request: isRental(product) ? { ...rentRequest, estimate: rentalEstimate(product, rentRequest, t) } : undefined,
     });
 
   const handleSubmitReview = async (e) => {
@@ -352,9 +356,20 @@ const ProductDetail = (props) => {
   const images = product.images.length > 0 ? product.images : [product.sellerLogo || NENGOO_IMAGE];
   const lightboxSlides = images.map(img => ({ src: img }));
 
-  // Service ou plat « whatsapp » : contact WhatsApp au lieu du panier
+  // Service, bien, véhicule ou plat « whatsapp » : contact WhatsApp au lieu du panier
   const isService = isWhatsappOnly(product);
   const meal = isMeal(product);
+  const listing = isListing(product);
+  const rental = isRental(product);
+  const unitSuffix = priceSuffix(product, language);
+  const listingBadge = listing
+    ? `${isProperty(product) ? t.propertyBadge : t.vehicleBadge} · ${rental ? t.rentBadge : t.saleBadge}`
+    : '';
+  const listingHint = listing
+    ? (isProperty(product)
+      ? (rental ? t.propertyRentHint : t.propertySaleHint)
+      : (rental ? t.vehicleRentHint : t.vehicleSaleHint))
+    : '';
   const hasPromo = product.promoPrice && product.promoPrice > 0;
   const discountPercentage = hasPromo && product.price > product.promoPrice
     ? Math.round(((product.price - product.promoPrice) / product.price) * 100)
@@ -548,6 +563,7 @@ const ProductDetail = (props) => {
                   <>
                     <span className="price text-4xl sm:text-5xl text-red-600">
                       {formatPrice(product.promoPrice)}
+                      {unitSuffix && <span className="text-xl sm:text-2xl text-gray-600">{unitSuffix}</span>}
                     </span>
                     <span className="text-lg text-gray-500 line-through">
                       {formatPrice(product.price)}
@@ -556,13 +572,14 @@ const ProductDetail = (props) => {
                 ) : (
                   <span className="price text-4xl sm:text-5xl text-purple-800">
                     {formatPrice(product.price)}
+                    {unitSuffix && <span className="text-xl sm:text-2xl text-gray-600">{unitSuffix}</span>}
                   </span>
                 )}
               </div>
 
               {isService ? (
                 <p className="mt-3 inline-flex items-center px-2.5 py-1 rounded-md bg-purple-100 text-purple-900 text-sm font-semibold">
-                  {meal ? t.mealBadge : t.serviceBadge}
+                  {listing ? listingBadge : meal ? t.mealBadge : t.serviceBadge}
                 </p>
               ) : (
                 <p className={`mt-3 inline-flex items-center gap-2 text-sm font-semibold ${product.inStock ? 'text-green-700' : 'text-gray-500'}`}>
@@ -613,7 +630,10 @@ const ProductDetail = (props) => {
 
               {isService ? (
                 <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-4">
-                  <p className="text-sm text-green-950">{meal ? t.mealHint : t.serviceHint}</p>
+                  <p className="text-sm text-green-950">{listing ? listingHint : meal ? t.mealHint : t.serviceHint}</p>
+                  {rental && (
+                    <RentalRequestFields product={product} value={rentRequest} onChange={setRentRequest} t={t} />
+                  )}
                   <div className="mt-3 grid sm:grid-cols-2 gap-2">
                     {seller?.whatsapp && (
                       <button
@@ -622,7 +642,7 @@ const ProductDetail = (props) => {
                         className="inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold transition-colors"
                       >
                         <WhatsAppIcon className="w-5 h-5" />
-                        {t.contactWhatsApp}
+                        {rental ? t.bookOnWhatsApp : t.contactWhatsApp}
                       </button>
                     )}
                     <button

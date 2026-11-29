@@ -4,7 +4,7 @@ import { notify, confirmAction } from './adminFeedback';
 import { SectionHeader, Toolbar, SearchInput, SelectionBar, StatusBadge, EmptyRow, LoadingRows, Modal, Field, DateSortSelect, sortByDate } from './AdminUI';
 import { categorySelectOptions, categoryPath } from '../../lib/categories';
 import ProductDetailsFields, { ProductKindField } from '../seller/ProductDetailsFields';
-import { productFormError, productPayload, productDetailsPayload, withSpecList, isMeal, isWhatsappOnly, kindLabel, listingText, stockLabel, withKind } from '../../lib/productRules';
+import { productFormError, productPayload, productDetailsPayload, withSpecList, isMeal, isWhatsappOnly, kindLabel, kindTitle, listingText, stockLabel, withKind } from '../../lib/productRules';
 import { numberFormat } from '../../lib/numberFormat';
 import { ImagePicker } from './MediaLibrary';
 
@@ -386,7 +386,7 @@ const ProductManagement = (props) => {
 
             {/* Edit Product Modal */}
             {editingProduct && (
-                <Modal title={isMeal(editingProduct) ? "Modifier le plat" : "Modifier le produit"} onClose={closeEditModal}>
+                <Modal title={kindTitle(editingProduct, true)} onClose={closeEditModal}>
                     <form onSubmit={handleUpdateProduct} className="space-y-4">
                         <ProductKindField value={editingProduct} onChange={setEditingProduct}
                             restaurant={Boolean(sellers.find(s => s.id === editingProduct.sellerId)?.restaurant)} />
@@ -409,7 +409,7 @@ const ProductManagement = (props) => {
                             </select>
                         </Field>
                         <div className="grid sm:grid-cols-3 gap-4">
-                            <Field label="Prix (FCFA)">
+                            <Field label={`${listingText(editingProduct).price} (FCFA)`}>
                                 <input type="number" name="price" value={editingProduct.price} onChange={handleEditInputChange} min="0" className="adm-input" />
                             </Field>
                             <Field label="Prix promo (FCFA)">
@@ -440,7 +440,7 @@ const ProductManagement = (props) => {
             )}
 
             {showAddModal && (
-                <Modal title={isMeal(newProductData) ? "Ajouter un plat" : "Ajouter un produit"} onClose={() => setShowAddModal(false)}>
+                <Modal title={kindTitle(newProductData)} onClose={() => setShowAddModal(false)}>
                     <form onSubmit={handleAddProduct} className="space-y-4">
                         {/* En premier : le vendeur décide des types d'annonce possibles (plat pour un restaurant) */}
                         <Field label="Vendeur" hint="Sans vendeur choisi, le produit est attribué à l'administration.">
@@ -472,7 +472,7 @@ const ProductManagement = (props) => {
                             </select>
                         </Field>
                         <div className="grid sm:grid-cols-3 gap-4">
-                            <Field label="Prix (FCFA)" required>
+                            <Field label={`${listingText(newProductData).price} (FCFA)`} required>
                                 <input type="number" name="price" value={newProductData.price} onChange={handleInputChange} min="0" className="adm-input" required />
                             </Field>
                             <Field label="Prix promo (FCFA)">

@@ -1,4 +1,4 @@
-import { MEAL_SPEC_KEYS, isArticle, isAvailable, isWhatsappOnly, kindLabel, listingText, productDetailsPayload, stockLabel, withKind } from './productRules';
+import { MEAL_SPEC_KEYS, PROPERTY_SPEC_KEYS, VEHICLE_SPEC_KEYS, hasCondition, rentalCount, isArticle, isAvailable, isWhatsappOnly, kindLabel, kindTitle, listingText, offerOf, priceSuffix, productDetailsPayload, stockLabel, withKind } from './productRules';
 
 test('plat en ligne : panier et portions, sans état', () => {
   const meal = { kind: 'meal', mealOrder: 'online', stock: 0, condition: 'new' };
@@ -35,4 +35,48 @@ test('passage en plat : caractéristiques proposées, sans marque ; retour : ret
   const filled = withKind({ kind: 'product', specList: [['Taille', 'M']] }, 'meal');
   expect(filled.specList).toEqual([['Taille', 'M']]);
   expect(listingText(meal).submit).toBe('Ajouter le plat');
+});
+
+test('bien immobilier : WhatsApp, loué à la nuit par défaut, sans état ni marque', () => {
+  const home = withKind({ kind: 'product', brand: 'Zara', condition: 'new', specList: [] }, 'property');
+  expect(home).toMatchObject({ kind: 'property', offer: 'rent_night', brand: '', mealOrder: null });
+  expect(home.specList.map(([k]) => k)).toEqual(PROPERTY_SPEC_KEYS);
+  expect(isWhatsappOnly(home)).toBe(true);
+  expect(isAvailable({ ...home, stock: 0 })).toBe(true);
+  expect(isArticle(home)).toBe(false);
+  expect(priceSuffix(home)).toBe(' / nuit');
+  expect(priceSuffix({ ...home, offer: 'rent_month' }, 'en')).toBe(' / month');
+  expect(listingText(home).price).toBe('Prix par nuit');
+  expect(kindLabel(home)).toBe('Immobilier · Location');
+  expect(kindLabel({ ...home, offer: 'sale' })).toBe('Immobilier · Vente');
+  expect(productDetailsPayload(home)).toMatchObject({ kind: 'property', offer: 'rent_night', condition: null });
+  // Offre d'un autre type : celle par défaut
+  expect(offerOf({ kind: 'property', offer: 'rent_day' })).toBe('rent_night');
+});
+
+test('véhicule : vendu par défaut, état sans « reconditionné », prix par jour en location', () => {
+  const car = withKind({ kind: 'product', brand: 'Toyota', specList: [] }, 'vehicle');
+  expect(car).toMatchObject({ kind: 'vehicle', offer: 'sale', brand: 'Toyota' });
+  expect(car.specList.map(([k]) => k)).toEqual(VEHICLE_SPEC_KEYS);
+  expect(priceSuffix(car)).toBe('');
+  expect(priceSuffix({ ...car, offer: 'rent_day' })).toBe(' / jour');
+  expect(hasCondition(car)).toBe(true);
+  expect(productDetailsPayload({ ...car, condition: 'used' }).condition).toBe('used');
+  expect(productDetailsPayload({ ...car, condition: 'refurbished' }).condition).toBe(null);
+  // Retour en produit : plus d'offre, caractéristiques proposées vides retirées
+  const back = withKind(car, 'product');
+  expect(back).toMatchObject({ kind: 'product', offer: null });
+  expect(back.specList).toEqual([]);
+  expect(productDetailsPayload(back).offer).toBe(null);
+  expect(kindTitle(car)).toBe('Nouvelle annonce');
+  expect(kindTitle({ kind: 'meal' }, true)).toBe('Modifier le plat');
+});
+
+test('durée d\'une location : nuits ou jours compris', () => {
+  const home = { kind: 'property', offer: 'rent_night' };
+  expect(rentalCount(home, '2026-12-24', '2026-12-27')).toBe(3);
+  expect(rentalCount(home, '2026-12-27', '2026-12-24')).toBe(0);
+  expect(rentalCount(home, '2026-12-24', '')).toBe(0);
+  expect(rentalCount({ kind: 'vehicle', offer: 'rent_day' }, '2026-12-24', '2026-12-24')).toBe(1);
+  expect(rentalCount({ kind: 'property', offer: 'rent_month' }, '2026-12-24', '2027-01-24')).toBe(0);
 });

@@ -5,7 +5,7 @@ import { translations } from '../../lib/translations';
 import { contactSellerOnWhatsApp } from '../../lib/utils';
 import { CartIcon, WhatsAppIcon } from '../ui/Icons';
 import { imageFallback, isLogoImage } from '../../lib/productImages';
-import { isMeal, isWhatsappOnly } from '../../lib/productRules';
+import { isListing, isMeal, isProperty, isRental, isWhatsappOnly, priceSuffix } from '../../lib/productRules';
 import { numberFormat } from '../../lib/numberFormat';
 
 const formatPrice = (price) => {
@@ -32,6 +32,11 @@ const ProductCard = ({ product, language, addToCart, ribbon, promoted = false })
   // « whatsapp » ou rupture de stock : seul « Contacter le vendeur » reste.
   const service = isWhatsappOnly(product);
   const meal = isMeal(product);
+  // Bien ou véhicule : « Immobilier · Location », prix « / nuit »
+  const listingBadge = isListing(product)
+    ? `${isProperty(product) ? t.propertyBadge : t.vehicleBadge} · ${isRental(product) ? t.rentBadge : t.saleBadge}`
+    : '';
+  const unitSuffix = priceSuffix(product, language);
   // Certaines listes passent la fiche brute de l'API (sellerWhatsapp)
   const whatsapp = product.sellerWhatsApp || product.sellerWhatsapp;
   const contactOnly = service || (!product.inStock && Boolean(whatsapp));
@@ -57,7 +62,7 @@ const ProductCard = ({ product, language, addToCart, ribbon, promoted = false })
         />
         {service || (meal && product.inStock) ? (
           <span className="absolute top-2 left-2 bg-purple-900/90 text-white px-2 py-0.5 text-xs font-semibold rounded-md">
-            {meal ? t.mealBadge : t.serviceBadge}
+            {listingBadge || (meal ? t.mealBadge : t.serviceBadge)}
           </span>
         ) : !product.inStock ? (
           <span className="absolute top-2 left-2 bg-gray-900/80 text-white px-2 py-0.5 text-xs font-semibold rounded-md">
@@ -96,6 +101,7 @@ const ProductCard = ({ product, language, addToCart, ribbon, promoted = false })
             <>
               <span className="price text-lg sm:text-xl text-red-600">
                 {formatPrice(product.promoPrice)}
+                {unitSuffix && <span className="text-sm text-gray-600">{unitSuffix}</span>}
               </span>
               <span className="text-xs sm:text-sm text-gray-500 line-through">
                 {formatPrice(product.price)}
@@ -104,6 +110,7 @@ const ProductCard = ({ product, language, addToCart, ribbon, promoted = false })
           ) : (
             <span className="price text-lg sm:text-xl text-purple-800">
               {formatPrice(product.price)}
+              {unitSuffix && <span className="text-sm text-gray-600">{unitSuffix}</span>}
             </span>
           )}
         </div>
@@ -125,7 +132,7 @@ const ProductCard = ({ product, language, addToCart, ribbon, promoted = false })
                 to={productUrl}
                 className="w-full h-10 px-2 rounded-lg border border-purple-700 text-purple-800 hover:bg-purple-50 text-[0.8rem] sm:text-sm font-semibold flex items-center justify-center"
               >
-                {meal ? t.seeMeal : t.seeService}
+                {listingBadge ? t.seeListing : meal ? t.seeMeal : t.seeService}
               </Link>
             )}
           </div>

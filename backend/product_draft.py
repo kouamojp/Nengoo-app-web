@@ -75,6 +75,13 @@ SERVICE_HINT = ("C'est un service (prestation), pas un objet : décris la presta
 MEAL_HINT = ("C'est un plat de restaurant : décris le plat montré (ingrédients visibles, "
              "accompagnement, portion), sans état, couleurs ni marque.")
 
+PROPERTY_HINT = ("C'est un bien immobilier (logement à louer ou à vendre) : décris les pièces, "
+                 "l'aménagement et les équipements visibles, sans état, couleurs ni marque. "
+                 "Caractéristiques utiles : Type de bien, Chambres, Salles de bain, Équipements.")
+VEHICLE_HINT = ("C'est un véhicule (à vendre ou à louer) : décris le modèle, la carrosserie et "
+                "l'intérieur visibles. La marque est celle du constructeur ; ne mets pas de couleurs "
+                "(indique la couleur dans les caractéristiques). Caractéristiques utiles : Modèle, "
+                "Carburant, Boîte de vitesses, Places.")
 
 class DraftUnavailable(Exception):
     """Aucun fournisseur n'a pu répondre (sans clé, budget atteint, panne)."""
@@ -175,8 +182,12 @@ def parse_draft(text: str, kind: str = "product") -> Draft:
     for color in data.get("colors") if isinstance(data.get("colors"), list) else []:
         if isinstance(color, str) and _HEX.match(color.strip()) and color.strip().lower() not in colors:
             colors.append(color.strip().lower())
-    if kind in ("service", "meal"):
+    if kind in ("service", "meal", "property"):
         condition, colors = None, []
+    elif kind == "vehicle":
+        colors = []
+        if condition == "refurbished":
+            condition = None
 
     return Draft(
         name=name,
@@ -206,6 +217,10 @@ def build_messages(images: List[str], price: float, category: str, kind: str, la
         details.append(SERVICE_HINT)
     elif kind == "meal":
         details.append(MEAL_HINT)
+    elif kind == "property":
+        details.append(PROPERTY_HINT)
+    elif kind == "vehicle":
+        details.append(VEHICLE_HINT)
     content = [{"type": "text", "text": "\n".join(details)}]
     content += [{"type": "image_url", "image_url": {"url": image}} for image in images]
     return [

@@ -5,7 +5,7 @@ import ColorPicker from './ColorPicker';
 import { categorySelectOptions, categoryPath } from '../../lib/categories';
 import ProductDetailsFields, { ProductKindField } from './ProductDetailsFields';
 import AiDraftPanel, { applyDraft } from './AiDraftPanel';
-import { isArticle, isMeal, isService, isWhatsappOnly, kindLabel, listingText, productFormError, productPayload, stockLabel, withKind, withSpecList } from '../../lib/productRules';
+import { isArticle, isMeal, isWhatsappOnly, kindLabel, kindTitle, priceSuffix, listingText, productFormError, productPayload, stockLabel, withKind, withSpecList } from '../../lib/productRules';
 import { numberFormat } from '../../lib/numberFormat';
 import { ImagePicker } from '../admin/MediaLibrary';
 
@@ -298,7 +298,7 @@ const SellerProducts = (props) => {
         {/* Edit Product Form */}
         {editingProduct && (
           <div className="adm-card p-5 sm:p-6 mb-6">
-            <h2 className="adm-modal-title mb-5">{isService(editingProduct) ? 'Modifier le service' : isMeal(editingProduct) ? 'Modifier le plat' : 'Modifier le produit'}</h2>
+            <h2 className="adm-modal-title mb-5">{kindTitle(editingProduct, true)}</h2>
             <form onSubmit={handleUpdateProduct} className="space-y-6">
               <ProductKindField value={editingProduct} onChange={setEditingProduct} restaurant={restaurant} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -325,7 +325,7 @@ const SellerProducts = (props) => {
                   </select>
                 </div>
                 <div>
-                  <label className="adm-label">Prix (XAF)</label>
+                  <label className="adm-label">{listingText(editingProduct).price} (XAF)</label>
                   <input
                     type="number"
                     required
@@ -420,7 +420,7 @@ const SellerProducts = (props) => {
         {/* Add Product Form */}
         {showAddForm && (
           <div className="adm-card p-5 sm:p-6 mb-6">
-            <h2 className="adm-modal-title mb-5">{isService(newProduct) ? 'Nouveau service' : isMeal(newProduct) ? 'Nouveau plat' : 'Nouveau produit'}</h2>
+            <h2 className="adm-modal-title mb-5">{kindTitle(newProduct)}</h2>
             <form onSubmit={handleAddProduct} className="space-y-6">
               <ProductKindField value={newProduct} onChange={setNewProduct} restaurant={restaurant} />
 
@@ -445,7 +445,7 @@ const SellerProducts = (props) => {
                   </select>
                 </div>
                 <div>
-                  <label className="adm-label">Prix (XAF)</label>
+                  <label className="adm-label">{listingText(newProduct).price} (XAF)</label>
                   <input
                     type="number"
                     required
@@ -609,7 +609,7 @@ const SellerProducts = (props) => {
                     <h3 className="font-semibold text-gray-900 line-clamp-2">{product.name}</h3>
                     <div className="mt-1 flex items-baseline gap-2">
                       <span className={`price text-xl tabular-nums ${hasPromo ? 'text-red-700' : 'text-purple-950'}`}>
-                        {formatPrice(hasPromo ? product.promoPrice : product.price)}
+                        {formatPrice(hasPromo ? product.promoPrice : product.price)}{priceSuffix(product)}
                       </span>
                       {hasPromo && <span className="text-sm text-gray-500 line-through">{formatPrice(product.price)}</span>}
                     </div>
