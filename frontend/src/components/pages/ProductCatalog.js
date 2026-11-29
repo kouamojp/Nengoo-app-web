@@ -14,6 +14,8 @@ import { cardImage } from '../../lib/productImages';
 import { numberFormat } from '../../lib/numberFormat';
 import { isAvailable } from '../../lib/productRules';
 import { categoryUrl, slugify } from '../../lib/slug';
+import { byPickupPoint, formatDistance, locatedPickupPoints } from '../../lib/pickupDistance';
+import PickupSortPicker from '../catalog/PickupSortPicker';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 
@@ -22,6 +24,12 @@ const formatPrice = (price) => numberFormat('fr-FR', {
   currency: 'XAF',
   minimumFractionDigits: 0,
 }).format(price);
+
+// Point de retrait choisi pour le tri « Près d'un point de retrait », gardé d'une visite à l'autre
+const PICKUP_SORT_KEY = 'nengoo-catalog-pickup';
+const readPickupSort = () => {
+  try { return localStorage.getItem(PICKUP_SORT_KEY) || ''; } catch { return ''; }
+};
 
 const ProductCatalog = (props) => {
   const { language, addToCart } = props;
@@ -37,6 +45,9 @@ const ProductCatalog = (props) => {
   const [maxAllowedPrice, setMaxAllowedPrice] = useState(2000000); // Default max price
   const [maxPrice, setMaxPrice] = useState(2000000);
   const productListRef = useRef(null);
+  // Tri par point de retrait : points chargés au premier choix de ce tri
+  const [pickupPoints, setPickupPoints] = useState(null);
+  const [pickupPointId, setPickupPointId] = useState(readPickupSort);
 
   // La catégorie vient de l'URL : les liens du pied de page et de l'accueil fonctionnent aussi depuis cette page
   const selectedCategory = category || 'all';
@@ -132,6 +143,20 @@ const ProductCatalog = (props) => {
     fetchProducts();
   }, [language, reloadKey]);
 
+  useEffect(() => {
+    if (sortBy !== 'pickup' || pickupPoints) return;
+    fetch(`${API_BASE_URL}/pickup-points`)
+      .then(r => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then(data => setPickupPoints(locatedPickupPoints(Array.isArray(data) ? data : [])));
+  }, [sortBy, pickupPoints]);
+
+  const choosePickupPoint = (id) => {
+    setPickupPointId(id);
+    try { localStorage.setItem(PICKUP_SORT_KEY, id); } catch { /* stockage indisponible */ }
+  };
+  const pickupPoint = sortBy === 'pickup' ? (pickupPoints || []).find(p => p.id === pickupPointId) : null;
+
   const selectCategory = (name) => {
     navigate(name === 'all' ? '/catalog' : `/catalog/${slugify(name)}`);
   };
@@ -175,11 +200,13 @@ const ProductCatalog = (props) => {
         .filter(cat => (countByCategory[cat.id] || 0) > 0 || cat.id === selectedCategoryId)
     : [];
 
-  const filteredProducts = products
+  const matchingProducts = products
     .filter(p => selectedCategory === 'all' || selectedIds.includes(p.category))
     .filter(p => p.price <= maxPrice)
     .sort((a, b) => {
       switch (sortBy) {
+        // Point de retrait : à distance égale (ou sans point choisi), les plus récents d'abord
+        case 'pickup':
         case 'recent': {
           // Utiliser 0 comme fallback si updatedAt est null ou undefined
           const dateA = a.updatedAt ? new Date(a.updatedAt) : new Date(0);
@@ -195,6 +222,9 @@ const ProductCatalog = (props) => {
           return 0;
       }
     });
+
+  // Boutiques les plus proches du point choisi en premier
+  const filteredProducts = pickupPoint ? byPickupPoint(matchingProducts, pickupPoint) : matchingProducts;
 
   const filtersActive = selectedCategory !== 'all' || maxPrice < maxAllowedPrice;
 
@@ -405,9 +435,14 @@ const ProductCatalog = (props) => {
                   <option value="name">{t.sortName}</option>
                   <option value="price-low">{t.sortPriceLow}</option>
                   <option value="price-high">{t.sortPriceHigh}</option>
+                  <option value="pickup">{t.sortPickup}</option>
                 </select>
               </label>
             </div>
+
+            {sortBy === 'pickup' && pickupPoints && (
+              <PickupSortPicker points={pickupPoints} value={pickupPoint?.id} onChange={choosePickupPoint} t={t} />
+            )}
 
             {loading || (selectedCategory !== 'all' && categoriesLoading) ? (
               <ProductGridSkeleton count={9} className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5" label={t.loadingProducts} />
@@ -424,7 +459,17 @@ const ProductCatalog = (props) => {
                 products={filteredProducts}
                 categories={[selectedCategoryId, selectedCategoryObj?.parentId]}
                 language={language}
-                renderProduct={(product) => <ProductCard product={product} language={language} addToCart={addToCart} />}
+                renderProduct={(product) => (
+                  <ProductCard
+                    product={product}
+                    language={language}
+                    addToCart={addToCart}
+                    // Tri par point de retrait : distance de la boutique au point
+                    ribbon={product.pickupDistanceKm != null
+                      ? t.pickupDistance(formatDistance(product.pickupDistanceKm, language))
+                      : undefined}
+                  />
+                )}
               />
             ) : (
               <div className="py-14 px-6 bg-white rounded-xl border border-dashed border-gray-300 text-center">

@@ -26,3 +26,26 @@ export const formatDistance = (km, language = 'fr') => {
   const value = km < 10 ? km.toFixed(1) : String(Math.round(km));
   return `${language === 'fr' ? value.replace('.', ',') : value} km`;
 };
+
+// Points masqués aux clients (refusés, désactivés, suspendus)
+export const HIDDEN_PICKUP_STATUSES = ['rejected', 'inactive', 'suspended'];
+
+/** Points proposés aux clients et localisés (utilisables pour un tri par distance). */
+export const locatedPickupPoints = (points) => points
+  .filter(p => !HIDDEN_PICKUP_STATUSES.includes(p.status) && hasCoordinates(p));
+
+/** Distance entre la boutique d'un produit et un point de retrait, null si l'un n'est pas localisé. */
+export const sellerDistanceKm = (product, point) => {
+  const seller = { latitude: product?.sellerLatitude, longitude: product?.sellerLongitude };
+  if (!hasCoordinates(seller) || !hasCoordinates(point)) return null;
+  return distanceKm(Number(point.latitude), Number(point.longitude), Number(seller.latitude), Number(seller.longitude));
+};
+
+/**
+ * Produits des boutiques les plus proches du point de retrait en premier ;
+ * boutiques non localisées à la fin, dans leur ordre d'arrivée.
+ */
+export const byPickupPoint = (products, point) => products
+  .map((product, index) => ({ product, index, km: sellerDistanceKm(product, point) }))
+  .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.index - b.index)
+  .map(({ product, km }) => ({ ...product, pickupDistanceKm: km }));

@@ -7,7 +7,7 @@ import Header from '../layout/Header';
 import Footer from '../layout/Footer';
 import { PinIcon, ClockIcon, PhoneIcon, RouteIcon, WhatsAppIcon } from '../ui/Icons';
 import { BusyLabel } from '../ui/Spinner';
-import { byDistance, formatDistance, hasCoordinates } from '../../lib/pickupDistance';
+import { HIDDEN_PICKUP_STATUSES, byDistance, formatDistance, hasCoordinates } from '../../lib/pickupDistance';
 
 // Leaflet n'est chargé que sur cette page
 const PickupMap = lazy(() => import('../pickup/PickupMap'));
@@ -15,7 +15,7 @@ const PickupMap = lazy(() => import('../pickup/PickupMap'));
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 
 // Statuts qui retirent un point de la liste publique (le checkout propose tous les autres)
-const HIDDEN_STATUSES = ['rejected', 'inactive', 'suspended'];
+const HIDDEN_STATUSES = HIDDEN_PICKUP_STATUSES;
 
 // "YAOUNDE " / "douala" → "Yaounde" / "Douala"
 const formatCity = (city = '') => city

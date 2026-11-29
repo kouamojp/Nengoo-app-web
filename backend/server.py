@@ -428,6 +428,10 @@ class Product(BaseModel):
     sellerLogo: Optional[str] = None
     # Adresse de la boutique (/seller/<slug>), pour les liens vers sa page
     sellerSlug: Optional[str] = None
+    # Position de la boutique, ajoutée aux réponses (non stockée) : tri du
+    # catalogue par distance à un point de retrait. Déjà publique (fiche boutique)
+    sellerLatitude: Optional[float] = None
+    sellerLongitude: Optional[float] = None
     # Caractéristiques libres : {"Taille": "M", "Matière": "Coton"}
     specs: Dict[str, str] = {}
     # Versions WebP réduites, alignées sur images ('' = pas encore créée) :
@@ -1656,6 +1660,10 @@ async def check_meal_allowed(seller_id: Optional[str]):
         raise HTTPException(status_code=400, detail=MEAL_NOT_ALLOWED)
 
 
+# Champs de la boutique ajoutés aux réponses, jamais enregistrés avec le produit
+SELLER_DETAIL_FIELDS = {"sellerWhatsapp", "sellerLogo", "sellerSlug", "sellerLatitude", "sellerLongitude"}
+
+
 async def with_seller_details(products: List[dict]) -> List[dict]:
     """Ajoute à chaque produit le logo de la boutique (image de secours) et le
     WhatsApp du vendeur (bouton de contact des cartes, comme dans l'app ; ce
@@ -1664,7 +1672,8 @@ async def with_seller_details(products: List[dict]) -> List[dict]:
     if not seller_ids:
         return products
     sellers = await db.sellers.find(
-        {"id": {"$in": list(seller_ids)}}, {"_id": 0, "id": 1, "whatsapp": 1, "logoUrl": 1, "slug": 1}
+        {"id": {"$in": list(seller_ids)}},
+        {"_id": 0, "id": 1, "whatsapp": 1, "logoUrl": 1, "slug": 1, "latitude": 1, "longitude": 1}
     ).to_list(None)
     by_id = {s["id"]: s for s in sellers}
     for p in products:
@@ -1672,6 +1681,8 @@ async def with_seller_details(products: List[dict]) -> List[dict]:
         p["sellerLogo"] = seller.get("logoUrl") or None
         p["sellerWhatsapp"] = seller.get("whatsapp") or None
         p["sellerSlug"] = seller.get("slug") or None
+        p["sellerLatitude"] = seller.get("latitude")
+        p["sellerLongitude"] = seller.get("longitude")
     return products
 
 
@@ -2160,7 +2171,7 @@ async def create_product(product_data: ProductCreate, background_tasks: Backgrou
     product = Product(**product_dict)
     product.sellerId = seller_id_to_use
     product.sellerName = seller_name_to_use
-    await db.products.insert_one(product.dict(exclude={"sellerWhatsapp", "sellerLogo", "sellerSlug"}))
+    await db.products.insert_one(product.dict(exclude=SELLER_DETAIL_FIELDS))
     # Versions réduites des photos, après la réponse
     background_tasks.add_task(refresh_product_variants, db, product.id)
     return product

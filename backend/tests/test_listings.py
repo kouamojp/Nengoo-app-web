@@ -128,3 +128,28 @@ def test_create_update_and_checkout(monkeypatch):
 
     asyncio.run(scenario())
 
+
+@needs_db
+def test_seller_position_on_products(monkeypatch):
+    """Position de la boutique jointe aux produits (tri par point de retrait), jamais enregistrée."""
+    from motor.motor_asyncio import AsyncIOMotorClient
+    name = f"nengoo_pytest_{uuid.uuid4().hex[:6]}"
+
+    async def scenario():
+        client = AsyncIOMotorClient("mongodb://127.0.0.1:27017")
+        db = client[name]
+        monkeypatch.setattr(server, "db", db)
+        try:
+            await db.sellers.insert_many([
+                {"id": "shop", "whatsapp": "+237690000003", "latitude": 4.05, "longitude": 9.7},
+                {"id": "nowhere", "whatsapp": "+237690000004"},
+            ])
+            products = await server.with_seller_details([{"sellerId": "shop"}, {"sellerId": "nowhere"}])
+            assert (products[0]["sellerLatitude"], products[0]["sellerLongitude"]) == (4.05, 9.7)
+            assert products[1]["sellerLatitude"] is None
+            assert {"sellerLatitude", "sellerLongitude"} <= server.SELLER_DETAIL_FIELDS
+        finally:
+            await client.drop_database(name)
+            client.close()
+
+    asyncio.run(scenario())
