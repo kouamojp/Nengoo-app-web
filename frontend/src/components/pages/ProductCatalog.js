@@ -14,7 +14,8 @@ import { cardImage } from '../../lib/productImages';
 import { numberFormat } from '../../lib/numberFormat';
 import { isAvailable } from '../../lib/productRules';
 import { categoryUrl, slugify } from '../../lib/slug';
-import { byPickupPoint, formatDistance, locatedPickupPoints } from '../../lib/pickupDistance';
+import { formatDistance, locatedPickupPoints, sellerDistanceKm } from '../../lib/pickupDistance';
+import useProductPages from '../../lib/useProductPages';
 import PickupSortPicker from '../catalog/PickupSortPicker';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
@@ -35,12 +36,10 @@ const ProductCatalog = (props) => {
   const { language, addToCart } = props;
   const { category } = useParams();
   const navigate = useNavigate();
-  const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
+  // Nombre de produits par id de catégorie (filtres), calculé par le serveur
+  const [countByCategory, setCountByCategory] = useState({});
   const [sortBy, setSortBy] = useState('recent');
   const [maxAllowedPrice, setMaxAllowedPrice] = useState(2000000); // Default max price
   const [maxPrice, setMaxPrice] = useState(2000000);
@@ -105,43 +104,18 @@ const ProductCatalog = (props) => {
   }, []);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        setLoadError(false);
-        const response = await fetch(`${API_BASE_URL}/products?status=approved`);
+    fetch(`${API_BASE_URL}/products/category-counts?status=approved`)
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({}))
+      .then(data => setCountByCategory(data && typeof data === 'object' ? data : {}));
+  }, []);
 
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        // Mélanger les produits de manière aléatoire
-        const shuffledData = data.sort(() => Math.random() - 0.5);
-
-        // Adapt backend data to frontend component structure
-        const adaptedProducts = shuffledData.map(p => ({
-          ...p,
-          name: { [language]: p.name }, // Adapt name to be an object
-          image: cardImage(p),
-          inStock: isAvailable(p),
-          sellerWhatsApp: p.sellerWhatsapp,
-          reviews: p.reviewsCount || 0,
-          rating: p.rating || 0,
-        }));
-
-        setProducts(adaptedProducts);
-      } catch (error) {
-        console.error("❌ Erreur lors de la récupération des produits:", error);
-        setLoadError(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, [language, reloadKey]);
+  // Le curseur de prix bouge vite : on attend qu'il s'arrête pour recharger
+  const [priceQuery, setPriceQuery] = useState(maxPrice);
+  useEffect(() => {
+    const timer = setTimeout(() => setPriceQuery(maxPrice), 350);
+    return () => clearTimeout(timer);
+  }, [maxPrice]);
 
   useEffect(() => {
     if (sortBy !== 'pickup' || pickupPoints) return;
@@ -176,11 +150,7 @@ const ProductCatalog = (props) => {
   // Une catégorie principale montre aussi les produits de ses sous-catégories
   const selectedIds = selectedCategoryId ? categoryFamilyIds(categories, selectedCategoryId) : [];
 
-  // Nombre de produits par id de catégorie, calculé sur les produits chargés
-  const countByCategory = products.reduce((acc, p) => {
-    acc[p.category] = (acc[p.category] || 0) + 1;
-    return acc;
-  }, {});
+  const catalogSize = Object.values(countByCategory).reduce((sum, n) => sum + n, 0);
   const familyCount = (cat) => categoryFamilyIds(categories, cat.id)
     .reduce((sum, id) => sum + (countByCategory[id] || 0), 0);
 
@@ -200,31 +170,58 @@ const ProductCatalog = (props) => {
         .filter(cat => (countByCategory[cat.id] || 0) > 0 || cat.id === selectedCategoryId)
     : [];
 
-  const matchingProducts = products
-    .filter(p => selectedCategory === 'all' || selectedIds.includes(p.category))
-    .filter(p => p.price <= maxPrice)
-    .sort((a, b) => {
-      switch (sortBy) {
-        // Point de retrait : à distance égale (ou sans point choisi), les plus récents d'abord
-        case 'pickup':
-        case 'recent': {
-          // Utiliser 0 comme fallback si updatedAt est null ou undefined
-          const dateA = a.updatedAt ? new Date(a.updatedAt) : new Date(0);
-          const dateB = b.updatedAt ? new Date(b.updatedAt) : new Date(0);
-          return dateB - dateA;
-        }
-        case 'price-low': return a.price - b.price;
-        case 'price-high': return b.price - a.price;
-        default:
-          if (a.name[language] && b.name[language]) {
-            return a.name[language].localeCompare(b.name[language]);
-          }
-          return 0;
-      }
-    });
+  // Produits chargés par lots au fil du défilement : la base filtre et trie
+  const serverSort = {
+    recent: 'recent',
+    name: 'name',
+    'price-low': 'price_asc',
+    'price-high': 'price_desc',
+    pickup: pickupPoint ? 'pickup' : 'recent',
+  }[sortBy] || 'recent';
+  const {
+    items: products,
+    total,
+    loading,
+    loadingMore,
+    error: loadError,
+    hasMore,
+    loadMore,
+    retry,
+    sentinelRef,
+  } = useProductPages(API_BASE_URL, {
+    status: 'approved',
+    category: selectedCategoryId,
+    maxPrice: priceQuery < maxAllowedPrice ? priceQuery : undefined,
+    sort: serverSort,
+    near_lat: serverSort === 'pickup' ? pickupPoint.latitude : undefined,
+    near_lng: serverSort === 'pickup' ? pickupPoint.longitude : undefined,
+  }, {
+    // Lien vers une catégorie : on attend son id avant de charger
+    enabled: selectedCategory === 'all' || !categoriesLoading,
+    resetOn: language,
+    adapt: (p) => ({
+      ...p,
+      name: { [language]: p.name }, // Adapt name to be an object
+      image: cardImage(p),
+      inStock: isAvailable(p),
+      sellerWhatsApp: p.sellerWhatsapp,
+      reviews: p.reviewsCount || 0,
+      rating: p.rating || 0,
+    }),
+  });
 
-  // Boutiques les plus proches du point choisi en premier
-  const filteredProducts = pickupPoint ? byPickupPoint(matchingProducts, pickupPoint) : matchingProducts;
+  // Tri par point de retrait : distance de chaque boutique au point choisi
+  const filteredProducts = pickupPoint
+    ? products.map(p => ({ ...p, pickupDistanceKm: sellerDistanceKm(p, pickupPoint) }))
+    : products;
+
+  // Total : en-tête X-Total-Count du serveur ; à défaut, compteurs des catégories
+  // (sans filtre de prix) ou nombre chargé une fois la liste complète
+  const shownTotal = total ?? (!hasMore && !loading
+    ? filteredProducts.length
+    : priceQuery >= maxAllowedPrice
+      ? (selectedCategoryObj ? familyCount(selectedCategoryObj) : catalogSize)
+      : null);
 
   const filtersActive = selectedCategory !== 'all' || maxPrice < maxAllowedPrice;
 
@@ -298,7 +295,7 @@ const ProductCatalog = (props) => {
             {selectedCategory === 'all' ? t.catalogTitle : selectedLabel}
           </h1>
           {!loading && !loadError && !(selectedCategory !== 'all' && categoriesLoading) && (
-            <p className="mt-2 text-gray-600">{t.productCount(filteredProducts.length)}</p>
+            <p className="mt-2 text-gray-600">{shownTotal != null ? t.productCount(shownTotal) : t.loadingProducts}</p>
           )}
         </div>
 
@@ -339,7 +336,7 @@ const ProductCatalog = (props) => {
               <nav aria-label={t.categories}>
                 <h2 className="text-lg font-bold mb-3">{t.categories}</h2>
                 <ul className="space-y-0.5">
-                  {[{ id: 'all', name: 'all', label: t.allCategories, count: products.length }, ...categoryOptions.map(cat => ({ id: cat.id, name: cat.name, label: categoryName(cat, language), count: familyCount(cat) }))].map(item => {
+                  {[{ id: 'all', name: 'all', label: t.allCategories, count: catalogSize }, ...categoryOptions.map(cat => ({ id: cat.id, name: cat.name, label: categoryName(cat, language), count: familyCount(cat) }))].map(item => {
                     const active = item.id === 'all' ? selectedCategory === 'all' : selectedCategoryId === item.id;
                     const subs = activeParent?.id === item.id ? subcategoryOptions : [];
                     return (
@@ -449,11 +446,12 @@ const ProductCatalog = (props) => {
             ) : loadError ? (
               <div className="py-14 px-6 bg-white rounded-xl border border-gray-200 text-center" role="alert">
                 <p className="text-gray-800 max-w-md mx-auto">{t.loadError}</p>
-                <button type="button" onClick={() => setReloadKey(k => k + 1)} className="mt-5 inline-flex items-center h-11 px-5 rounded-full bg-purple-700 text-white font-semibold hover:bg-purple-800">
+                <button type="button" onClick={retry} className="mt-5 inline-flex items-center h-11 px-5 rounded-full bg-purple-700 text-white font-semibold hover:bg-purple-800">
                   {t.retry}
                 </button>
               </div>
             ) : filteredProducts.length > 0 ? (
+              <>
               <ProductGridWithPromos
                 className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5"
                 products={filteredProducts}
@@ -471,10 +469,22 @@ const ProductCatalog = (props) => {
                   />
                 )}
               />
+              {hasMore && (
+                <div ref={sentinelRef} className="mt-8 flex justify-center">
+                  {loadingMore ? (
+                    <p className="text-sm text-gray-500" role="status">{t.loadingMore}</p>
+                  ) : (
+                    <button type="button" onClick={loadMore} className="inline-flex items-center h-11 px-5 rounded-full border border-purple-700 text-purple-800 font-semibold hover:bg-purple-50">
+                      {t.showMoreProducts}
+                    </button>
+                  )}
+                </div>
+              )}
+              </>
             ) : (
               <div className="py-14 px-6 bg-white rounded-xl border border-dashed border-gray-300 text-center">
-                <h2 className="text-xl font-bold mb-2">{products.length === 0 ? t.noProducts : t.noMatch}</h2>
-                <p className="text-gray-600 max-w-md mx-auto">{products.length === 0 ? t.noProductsText : t.noMatchText}</p>
+                <h2 className="text-xl font-bold mb-2">{catalogSize === 0 ? t.noProducts : t.noMatch}</h2>
+                <p className="text-gray-600 max-w-md mx-auto">{catalogSize === 0 ? t.noProductsText : t.noMatchText}</p>
                 {filtersActive && (
                   <button type="button" onClick={resetFilters} className="mt-5 inline-flex items-center h-11 px-5 rounded-full bg-purple-700 text-white font-semibold hover:bg-purple-800">
                     {t.resetFilters}
