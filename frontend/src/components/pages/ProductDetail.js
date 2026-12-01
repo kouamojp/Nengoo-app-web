@@ -198,13 +198,15 @@ const ProductDetail = (props) => {
 
   const fetchRelatedProducts = async (categoryId, currentProductId) => {
       try {
-        const response = await fetch(`${API_BASE_URL}/products?status=approved`);
+        // Quelques produits de la catégorie seulement, pas tout le catalogue
+        const query = new URLSearchParams({ status: 'approved', category: categoryId, sort: 'random', limit: '5' });
+        const response = await fetch(`${API_BASE_URL}/products?${query}`);
 
         if (!response.ok) return;
 
         const data = await response.json();
         const filtered = data
-          .filter(p => p.category === categoryId && p.id !== currentProductId)
+          .filter(p => p.id !== currentProductId)
           .slice(0, 4)
           .map(p => adaptProduct(p, language));
 

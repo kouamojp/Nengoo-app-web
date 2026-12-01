@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { translations } from '../../lib/translations';
@@ -19,20 +19,19 @@ import { cardImage } from '../../lib/productImages';
 import { isAvailable } from '../../lib/productRules';
 import { afterHero, heroDone } from '../../lib/heroGate';
 import { categoryUrl } from '../../lib/slug';
+import useProductPages, { PRODUCT_PAGE_SIZE } from '../../lib/useProductPages';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 
-// Grille « Tous les produits » : affichée par paquets pendant le défilement
-// (le catalogue complet d'un coup faisait plus de 10 000 éléments à l'écran)
-const PRODUCTS_STEP = 12;
+// Grille « Tous les produits » : chargée par paquets pendant le défilement,
+// dans un ordre aléatoire tiré à chaque visite (même ordre d'une page à l'autre)
+const RANDOM_ORDERS = 16;
 
 const Homepage = (props) => {
   const { language, addToCart } = props;
   const t = translations[language];
 
-  const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [email, setEmail] = useState('');
   const [newsletterFeedback, setNewsletterFeedback] = useState({ message: '', isError: false });
@@ -40,8 +39,8 @@ const Homepage = (props) => {
   const [heroLinks, setHeroLinks] = useState([]);
   const [heroSources, setHeroSources] = useState([]);
   const [heroLoaded, setHeroLoaded] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PRODUCTS_STEP);
-  const moreRef = useRef(null);
+  const [heroReady, setHeroReady] = useState(false);
+  const [seed] = useState(() => Math.floor(Math.random() * RANDOM_ORDERS));
 
   // Icônes des catégories
   const categoryIcons = {
@@ -155,62 +154,35 @@ const Homepage = (props) => {
     fetchCategories();
   }, []);
 
+  // Les produits attendent la première image du carrousel (voir heroGate)
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        await afterHero();
-        const response = await fetch(`${API_BASE_URL}/products?status=approved`);
+    let active = true;
+    afterHero().then(() => { if (active) setHeroReady(true); });
+    return () => { active = false; };
+  }, []);
 
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        // Mélanger les produits de manière aléatoire
-        const shuffledData = data.sort(() => Math.random() - 0.5);
-
-        // Adapter les données du backend
-        const adaptedProducts = shuffledData.map(p => ({
-          ...p,
-          name: { [language]: p.name },
-          description: { [language]: p.description },
-          image: cardImage(p),
-          inStock: isAvailable(p),
-          sellerWhatsApp: p.sellerWhatsapp,
-          reviews: p.reviewsCount || 0,
-          rating: p.rating || 0,
-        }));
-
-        setProducts(adaptedProducts);
-      } catch (error) {
-        console.error("❌ [Homepage] Erreur lors de la récupération des produits:", error);
-        // Ne pas afficher d'alert sur la homepage pour ne pas gêner l'expérience utilisateur
-        setProducts([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, [language]);
-
-  // Paquet suivant quand le bas de la grille approche de l'écran
-  const hasMore = visibleCount < products.length;
-  useEffect(() => {
-    const node = moreRef.current;
-    if (!node || !hasMore || typeof IntersectionObserver === 'undefined') return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some(e => e.isIntersecting)) setVisibleCount(n => n + PRODUCTS_STEP);
-    }, { rootMargin: '800px 0px' });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasMore, visibleCount]);
-
-  // Sélection des produits pour les différentes sections
-  const featuredProducts = products.slice(0, visibleCount);
-  const localProducts = products.filter(p => p.category === 'cat_340d7906').slice(0, 3);
+  const {
+    items: featuredProducts,
+    loading,
+    loadingMore,
+    hasMore,
+    loadMore,
+    sentinelRef,
+  } = useProductPages(API_BASE_URL, { status: 'approved', sort: 'random', seed }, {
+    enabled: heroReady,
+    resetOn: language,
+    pageSize: PRODUCT_PAGE_SIZE,
+    adapt: (p) => ({
+      ...p,
+      name: { [language]: p.name },
+      description: { [language]: p.description },
+      image: cardImage(p),
+      inStock: isAvailable(p),
+      sellerWhatsApp: p.sellerWhatsapp,
+      reviews: p.reviewsCount || 0,
+      rating: p.rating || 0,
+    }),
+  });
 
   const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
@@ -486,14 +458,18 @@ const Homepage = (props) => {
                 renderProduct={(product) => <ProductCard product={product} language={language} addToCart={addToCart} />}
               />
               {hasMore && (
-                <div ref={moreRef} className="mt-6 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount(n => n + PRODUCTS_STEP)}
-                    className="inline-flex items-center h-11 px-5 rounded-full border border-purple-700 text-purple-800 font-semibold hover:bg-purple-50"
-                  >
-                    {language === 'en' ? 'Show more products' : 'Voir plus de produits'}
-                  </button>
+                <div ref={sentinelRef} className="mt-6 text-center">
+                  {loadingMore ? (
+                    <p className="text-sm text-gray-500" role="status">{t.loadingMore}</p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={loadMore}
+                      className="inline-flex items-center h-11 px-5 rounded-full border border-purple-700 text-purple-800 font-semibold hover:bg-purple-50"
+                    >
+                      {t.showMoreProducts}
+                    </button>
+                  )}
                 </div>
               )}
             </>

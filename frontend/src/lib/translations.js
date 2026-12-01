@@ -1,4 +1,3 @@
-
 export const translations = {
   fr: {
     // Header
@@ -8,10 +7,10 @@ export const translations = {
     profile: "Profil",
     signin: "Se connecter",
     language: "Langue",
-    
+
     // Navigation Categories
     food_drinks: "Aliments et Boissons",
-    sports_articles: "Articles Sportifs", 
+    sports_articles: "Articles Sportifs",
     handicrafts: "Artisanat et Produits Faits Main",
     electronics: "Électroniques",
     professional_equipment: "Équipements Professionnels",
@@ -22,7 +21,7 @@ export const translations = {
     services: "Services",
     clothing_accessories: "Vêtements et Accessoires",
     travel_tickets: "Voyages et Billets",
-    
+
     // Homepage
     welcome: "Bienvenue sur Nengoo",
     subtitle: "Votre marketplace camerounaise de confiance",
@@ -39,7 +38,8 @@ export const translations = {
       accountType: "Type de compte",
       buyer: "J'achète",
       seller: "Je vends",
-      buyerIntro: "Retrouvez vos commandes, vos favoris et le suivi de vos livraisons.",
+      buyerIntro:
+        "Retrouvez vos commandes, vos favoris et le suivi de vos livraisons.",
       sellerIntro: "Gérez votre boutique, vos produits et vos commandes.",
       whatsapp: "Numéro WhatsApp",
       countryCode: "Indicatif du pays",
@@ -55,14 +55,17 @@ export const translations = {
       sellerSignup: "Ouvrir une boutique",
       home: "Retour à l'accueil",
       failed: "Connexion refusée. Vérifiez votre numéro et votre mot de passe.",
-      offline: "Le serveur ne répond pas. Vérifiez votre connexion et réessayez.",
+      offline:
+        "Le serveur ne répond pas. Vérifiez votre connexion et réessayez.",
     },
 
     signupPage: {
       title: "Créer un compte Nengoo",
-      invalidPhone: "Numéro incomplet : vérifiez le nombre de chiffres pour le pays choisi.",
+      invalidPhone:
+        "Numéro incomplet : vérifiez le nombre de chiffres pour le pays choisi.",
       buyerIntro: "Commandez en quelques minutes et suivez vos livraisons.",
-      sellerIntro: "Notre équipe vérifie chaque demande avant d'ouvrir la boutique.",
+      sellerIntro:
+        "Notre équipe vérifie chaque demande avant d'ouvrir la boutique.",
       yourAccount: "Votre compte",
       yourShop: "Votre boutique",
       name: "Nom complet",
@@ -77,7 +80,8 @@ export const translations = {
       description: "Description",
       descriptionPlaceholder: "Ce que vous vendez, depuis quand…",
       restaurant: "Je suis un restaurant",
-      restaurantHint: "Vous pourrez publier vos plats, à commander en ligne ou sur WhatsApp.",
+      restaurantHint:
+        "Vous pourrez publier vos plats, à commander en ligne ou sur WhatsApp.",
       descriptionRequired: "Présentez votre boutique en quelques mots.",
       buyerSubmit: "Créer mon compte",
       sellerSubmit: "Envoyer ma demande",
@@ -92,7 +96,8 @@ export const translations = {
       submit: "Recevoir le lien",
       sending: "Envoi…",
       sentTitle: "Regardez votre boîte mail",
-      sentText: "Si un compte utilise {email}, un lien pour changer le mot de passe vient d'y être envoyé.",
+      sentText:
+        "Si un compte utilise {email}, un lien pour changer le mot de passe vient d'y être envoyé.",
       sentHint: "Rien reçu ? Vérifiez les courriers indésirables.",
       otherAddress: "Essayer une autre adresse",
       backToLogin: "Retour à la connexion",
@@ -111,7 +116,8 @@ export const translations = {
       doneTitle: "Mot de passe changé",
       doneText: "Vous pouvez vous connecter avec votre nouveau mot de passe.",
       invalidTitle: "Lien incomplet",
-      invalidText: "Ce lien ne contient pas toutes les informations nécessaires.",
+      invalidText:
+        "Ce lien ne contient pas toutes les informations nécessaires.",
       newLink: "Demander un nouveau lien",
     },
     pendingPage: {
@@ -125,7 +131,8 @@ export const translations = {
       ],
       delay: "Traitement sous 24 à 48 heures ouvrables.",
       support: "Contacter le support",
-      supportMessage: "Bonjour, je voudrais avoir des nouvelles de ma demande d'inscription vendeur sur Nengoo.",
+      supportMessage:
+        "Bonjour, je voudrais avoir des nouvelles de ma demande d'inscription vendeur sur Nengoo.",
     },
 
     // Assistant
@@ -133,33 +140,40 @@ export const translations = {
       title: "Assistant Nengoo",
       cta: "Assistant Nengoo – Trouvez votre produit",
       subtitle: "Votre conseiller d'achat",
-      welcome: "Bonjour ! Dis-moi ce que tu cherches, ton budget et ta ville, ou envoie la photo d'un produit : je te montre les offres disponibles sur Nengoo.",
+      welcome:
+        "Bonjour ! Dis-moi ce que tu cherches, ton budget et ta ville, ou envoie la photo d'un produit : je te montre les offres disponibles sur Nengoo.",
       examples: [
         "Je cherche un téléphone Android avec un budget de 80 000 FCFA",
         "Je veux un ordinateur pour travailler sur Excel et faire des cours en ligne",
         "Je cherche une moto à Douala",
       ],
-      productExamples: ["Ce produit me convient-il ?", "Montre-moi des produits similaires"],
+      productExamples: [
+        "Ce produit me convient-il ?",
+        "Montre-moi des produits similaires",
+      ],
       placeholder: "Écris ta demande…",
       send: "Envoyer",
-      searching: "Je consulte le catalogue…",
+      searching: "Je consulte le catalogue",
       close: "Fermer l'assistant",
       restart: "Nouvelle discussion",
       retry: "Réessayer",
       error: "Je n'ai pas pu répondre. Vérifie ta connexion et réessaie.",
       soldBy: "Vendu par",
       trackOrder: "Suivre ma commande",
-      notice: "Tes messages et photos sont envoyés à un fournisseur d'IA : n'y mets pas de données personnelles. Vérifie les réponses sur la fiche.",
+      notice:
+        "Tes messages et photos sont envoyés à un fournisseur d'IA : n'y mets pas de données personnelles. Vérifie les réponses sur la fiche.",
       photoAdd: "Rechercher avec une photo",
       photoAttached: "Photo à envoyer",
       photoSent: "Photo envoyée",
       photoRemove: "Retirer la photo",
-      photoHint: "Ajoute une précision si tu veux (budget, ville), puis envoie.",
+      photoHint:
+        "Ajoute une précision si tu veux (budget, ville), puis envoie.",
       photoPlaceholder: "Une précision ? (facultatif)",
-      photoError: "Je n'ai pas pu lire cette image. Essaie avec une autre photo.",
+      photoError:
+        "Je n'ai pas pu lire cette image. Essaie avec une autre photo.",
       privacy: "Confidentialité",
     },
-    
+
     // Product
     addToCart: "Ajouter au Panier",
     addShort: "Ajouter",
@@ -175,7 +189,7 @@ export const translations = {
     rating: "Note",
     specifications: "Spécifications",
     description: "Description",
-    
+
     // Cart
     shoppingCart: "Panier d'Achat",
     quantity: "Quantité",
@@ -187,7 +201,7 @@ export const translations = {
     continueShipping: "Continuer les Achats",
     removeItem: "Supprimer",
     emptyCart: "Votre panier est vide",
-    
+
     // Checkout
     billingInfo: "Informations de Facturation",
     shippingInfo: "Informations de Livraison",
@@ -207,26 +221,34 @@ export const translations = {
     placeOrder: "Passer Commande",
     yourDetails: "Vos coordonnées",
     fullName: "Nom",
-    phoneHint: "Le vendeur vous appellera ou vous écrira sur WhatsApp à ce numéro.",
+    phoneHint:
+      "Le vendeur vous appellera ou vous écrira sur WhatsApp à ce numéro.",
     emailOptional: "E-mail (facultatif)",
     neighborhood: "Quartier",
     landmark: "Point de repère",
     landmarkHint: "Ex. : face à la pharmacie, derrière l'école…",
     addressOptional: "Adresse (facultatif)",
     orderPlaced: "Commande enregistrée",
-    orderPlacedText: (n) => n > 1 ? `Vos ${n} commandes ont été transmises aux vendeurs.` : "Votre commande a été transmise au vendeur.",
+    orderPlacedText: (n) =>
+      n > 1
+        ? `Vos ${n} commandes ont été transmises aux vendeurs.`
+        : "Votre commande a été transmise au vendeur.",
     orderNumber: "Numéro de commande",
-    orderNextStep: "Le vendeur va vous contacter pour confirmer. Gardez ce numéro pour suivre votre commande.",
+    orderNextStep:
+      "Le vendeur va vous contacter pour confirmer. Gardez ce numéro pour suivre votre commande.",
     trackOrder: "Suivre ma commande",
     trackOrderTitle: "Suivi de commande",
-    trackOrderIntro: "Entrez le numéro de commande et le téléphone utilisé pour commander. Aucun compte n'est nécessaire.",
+    trackOrderIntro:
+      "Entrez le numéro de commande et le téléphone utilisé pour commander. Aucun compte n'est nécessaire.",
     trackButton: "Voir ma commande",
-    orderNotFound: "Aucune commande ne correspond à ce numéro et à ce téléphone.",
+    orderNotFound:
+      "Aucune commande ne correspond à ce numéro et à ce téléphone.",
     orderedOn: "Commandée le",
     continueShopping: "Continuer mes achats",
     deliveryCode: "Code de retrait",
-    deliveryCodeHint: "À donner au vendeur, au livreur ou au point de retrait pour récupérer votre commande. Ne le communiquez qu'à la remise du colis.",
-    
+    deliveryCodeHint:
+      "À donner au vendeur, au livreur ou au point de retrait pour récupérer votre commande. Ne le communiquez qu'à la remise du colis.",
+
     // Footer
     about: "À Propos",
     contact: "Contact",
@@ -236,8 +258,9 @@ export const translations = {
     followUs: "Suivez-nous",
     newsletter: "Newsletter",
     subscribe: "S'abonner",
-    footerText: "Nengoo - Votre marketplace camerounaise de confiance depuis 2025",
-    
+    footerText:
+      "Nengoo - Votre marketplace camerounaise de confiance depuis 2025",
+
     // Authentication
     login: "Se connecter",
     signup: "S'inscrire",
@@ -255,21 +278,24 @@ export const translations = {
     createAccount: "Créer un compte",
     haveAccount: "Déjà un compte ?",
     noAccount: "Pas de compte ?",
-pendingApproval: "En attente d'approbation",
-    approvalMessage: "Votre demande d'inscription en tant que vendeur a été soumise. Vous recevrez une confirmation par WhatsApp une fois votre compte approuvé par l'administrateur.",
+    pendingApproval: "En attente d'approbation",
+    approvalMessage:
+      "Votre demande d'inscription en tant que vendeur a été soumise. Vous recevrez une confirmation par WhatsApp une fois votre compte approuvé par l'administrateur.",
     backToHome: "Retour à l'accueil",
     logout: "Se déconnecter",
     welcomeBack: "Bon retour",
 
     // Homepage (refonte)
     heroTitle: "Les vendeurs du Cameroun, réunis sur un seul marché",
-    heroText: "Parcourez leurs produits, ajoutez-les au panier ou écrivez directement au vendeur sur WhatsApp.",
+    heroText:
+      "Parcourez leurs produits, ajoutez-les au panier ou écrivez directement au vendeur sur WhatsApp.",
     browseCatalog: "Voir le catalogue",
     pickupPoints: "Points de retrait",
     shopByCategory: "Parcourir par catégorie",
     allProducts: "Tous les produits",
     highlightsTitle: "À la une",
-    highlightsSubtitle: "Les produits et services les plus demandés, commandés et appréciés en ce moment.",
+    highlightsSubtitle:
+      "Les produits et services les plus demandés, commandés et appréciés en ce moment.",
     highlightLabels: {
       promoted: "Sélection Nengoo",
       top_ordered: "Très commandé",
@@ -277,18 +303,21 @@ pendingApproval: "En attente d'approbation",
       most_viewed: "Très consulté",
       top_rated: "Très bien noté",
     },
-    productCount: (n) => `${n} produit${n > 1 ? 's' : ''}`,
+    productCount: (n) => `${n} produit${n > 1 ? "s" : ""}`,
     newBadge: "Nouveau",
     serviceBadge: "Service",
     contactSeller: "Contacter",
     seeService: "Voir le service",
-    serviceHint: "Ce service se réserve directement auprès du vendeur : précisez votre besoin, il vous répond avec ses disponibilités et son prix.",
+    serviceHint:
+      "Ce service se réserve directement auprès du vendeur : précisez votre besoin, il vous répond avec ses disponibilités et son prix.",
     mealBadge: "Plat",
     seeMeal: "Voir le plat",
-    mealHint: "Ce plat se commande directement auprès du restaurant : indiquez la quantité, l'heure et le lieu de livraison ou de retrait.",
+    mealHint:
+      "Ce plat se commande directement auprès du restaurant : indiquez la quantité, l'heure et le lieu de livraison ou de retrait.",
     mealAvailable: "Disponible",
     mealSoldOut: "Épuisé",
-    serviceNoWhatsApp: "Le vendeur n'a pas de numéro WhatsApp : écrivez-lui un message.",
+    serviceNoWhatsApp:
+      "Le vendeur n'a pas de numéro WhatsApp : écrivez-lui un message.",
     // Biens immobiliers et véhicules (contact WhatsApp)
     propertyBadge: "Immobilier",
     vehicleBadge: "Véhicule",
@@ -296,25 +325,33 @@ pendingApproval: "En attente d'approbation",
     saleBadge: "Vente",
     seeListing: "Voir l'annonce",
     perUnit: { rent_night: "nuit", rent_month: "mois", rent_day: "jour" },
-    propertyRentHint: "Choisissez vos dates : la demande part sur WhatsApp, l'hôte vous confirme la disponibilité et les conditions (caution, arrivée).",
-    propertySaleHint: "Ce bien est à vendre : contactez le vendeur pour organiser une visite.",
-    vehicleRentHint: "Choisissez vos dates : la demande part sur WhatsApp, le loueur vous confirme la disponibilité et les conditions (chauffeur, caution).",
-    vehicleSaleHint: "Ce véhicule est à vendre : contactez le vendeur pour le voir ou l'essayer.",
+    propertyRentHint:
+      "Choisissez vos dates : la demande part sur WhatsApp, l'hôte vous confirme la disponibilité et les conditions (caution, arrivée).",
+    propertySaleHint:
+      "Ce bien est à vendre : contactez le vendeur pour organiser une visite.",
+    vehicleRentHint:
+      "Choisissez vos dates : la demande part sur WhatsApp, le loueur vous confirme la disponibilité et les conditions (chauffeur, caution).",
+    vehicleSaleHint:
+      "Ce véhicule est à vendre : contactez le vendeur pour le voir ou l'essayer.",
     checkIn: "Arrivée",
     checkOut: "Départ",
     rentStart: "Début",
     rentEnd: "Fin",
     moveIn: "Entrée souhaitée",
     guests: "Voyageurs",
-    stayEstimate: (count, unit, total) => `${count} ${unit}${count > 1 && unit !== 'mois' ? 's' : ''} · environ ${total}`,
+    stayEstimate: (count, unit, total) =>
+      `${count} ${unit}${count > 1 && unit !== "mois" ? "s" : ""} · environ ${total}`,
     bookOnWhatsApp: "Demander sur WhatsApp",
     whatsappSeller: "WhatsApp",
     privacyPolicy: "Politique de confidentialité",
     deleteAccount: "Supprimer mon compte",
     rightsReserved: "Tous droits réservés.",
     noProducts: "Aucun produit pour le moment",
-    noProductsText: "Les vendeurs ajoutent leurs articles. Revenez bientôt ou parcourez le catalogue.",
+    noProductsText:
+      "Les vendeurs ajoutent leurs articles. Revenez bientôt ou parcourez le catalogue.",
     loadingProducts: "Chargement des produits…",
+    loadingMore: "Chargement d'autres produits…",
+    showMoreProducts: "Voir plus de produits",
 
     // Catalogue
     catalogTitle: "Catalogue",
@@ -332,8 +369,10 @@ pendingApproval: "En attente d'approbation",
     pickupSortChoose: "Choisir un point de retrait",
     pickupSortLocate: "Le plus proche de moi",
     pickupSortLocating: "Localisation…",
-    pickupSortLocateError: "Position indisponible : choisissez un point dans la liste.",
-    pickupSortHint: (name) => `Produits des boutiques les plus proches de « ${name} » en premier.`,
+    pickupSortLocateError:
+      "Position indisponible : choisissez un point dans la liste.",
+    pickupSortHint: (name) =>
+      `Produits des boutiques les plus proches de « ${name} » en premier.`,
     pickupSortNone: "Aucun point de retrait localisé pour le moment.",
     pickupDistance: (d) => `Boutique à ${d}`,
     maxPrice: "Prix maximum",
@@ -341,38 +380,47 @@ pendingApproval: "En attente d'approbation",
     resetFilters: "Réinitialiser les filtres",
     noMatch: "Aucun produit ne correspond à ces filtres",
     noMatchText: "Augmentez le prix maximum ou choisissez une autre catégorie.",
-    loadError: "Impossible de charger les produits. Vérifiez votre connexion, puis réessayez.",
+    loadError:
+      "Impossible de charger les produits. Vérifiez votre connexion, puis réessayez.",
     retry: "Réessayer",
 
     // Points de retrait
-    pickupIntro: "Faites livrer votre commande dans un point de retrait près de chez vous, puis récupérez-la pendant ses horaires d'ouverture.",
+    pickupIntro:
+      "Faites livrer votre commande dans un point de retrait près de chez vous, puis récupérez-la pendant ses horaires d'ouverture.",
     howItWorks: "Comment ça marche",
     pickupSteps: [
       "Choisissez un point de retrait au moment de commander.",
       "Le vendeur dépose votre article dans ce point.",
       "Vous êtes prévenu dès que le colis est arrivé.",
-      "Passez le récupérer pendant les horaires d'ouverture."
+      "Passez le récupérer pendant les horaires d'ouverture.",
     ],
     allCities: "Toutes les villes",
     managedBy: (n) => `Géré par ${n}`,
     call: "Appeler",
     directions: "Itinéraire",
-    pickupCount: (n) => `${n} point${n > 1 ? 's' : ''} de retrait`,
+    pickupCount: (n) => `${n} point${n > 1 ? "s" : ""} de retrait`,
     pickupEmpty: "Aucun point de retrait pour le moment",
-    pickupEmptyText: "Les points de retrait seront bientôt disponibles. En attendant, choisissez la livraison à domicile au moment de commander.",
-    pickupError: "Impossible de charger les points de retrait. Vérifiez votre connexion, puis réessayez.",
+    pickupEmptyText:
+      "Les points de retrait seront bientôt disponibles. En attendant, choisissez la livraison à domicile au moment de commander.",
+    pickupError:
+      "Impossible de charger les points de retrait. Vérifiez votre connexion, puis réessayez.",
     pickupMapLabel: "Carte des points de retrait",
     findNearest: "Trouver le point le plus proche",
     locating: "Localisation…",
     nearestPoint: "Le plus proche",
-    nearestIntro: (name, distance) => `Le point de retrait le plus proche est « ${name} », à ${distance} à vol d'oiseau.`,
+    nearestIntro: (name, distance) =>
+      `Le point de retrait le plus proche est « ${name} », à ${distance} à vol d'oiseau.`,
     yourPosition: "Vous êtes ici",
-    locationDenied: "Localisation refusée. Autorisez-la dans votre navigateur, ou choisissez votre ville ci-dessous.",
-    locationUnavailable: "Impossible de trouver votre position. Réessayez, ou choisissez votre ville ci-dessous.",
-    locationPrivacy: "Votre position reste dans votre navigateur : elle sert seulement à calculer les distances.",
+    locationDenied:
+      "Localisation refusée. Autorisez-la dans votre navigateur, ou choisissez votre ville ci-dessous.",
+    locationUnavailable:
+      "Impossible de trouver votre position. Réessayez, ou choisissez votre ville ci-dessous.",
+    locationPrivacy:
+      "Votre position reste dans votre navigateur : elle sert seulement à calculer les distances.",
     showOnMap: "Voir sur la carte",
-    notOnMap: (n) => `${n} point${n > 1 ? 's' : ''} sans position GPS ${n > 1 ? 'ne sont pas affichés' : "n'est pas affiché"} sur la carte.`,
-    
+    notOnMap: (n) =>
+      `${n} point${n > 1 ? "s" : ""} sans position GPS ${n > 1 ? "ne sont pas affichés" : "n'est pas affiché"} sur la carte.`,
+
     // Fiche produit
     soldBy: "Vendu par",
     contactWhatsApp: "Contacter sur WhatsApp",
@@ -389,7 +437,7 @@ pendingApproval: "En attente d'approbation",
     shopNotFoundText: "Cette boutique n'existe pas ou n'est plus en ligne.",
     browseCatalog: "Parcourir le catalogue",
     shopSince: (y) => `Sur Nengoo depuis ${y}`,
-    shopProductCount: (n) => `${n} produit${n > 1 ? 's' : ''}`,
+    shopProductCount: (n) => `${n} produit${n > 1 ? "s" : ""}`,
     shopProductsTitle: "Produits de la boutique",
     shopSearch: "Rechercher dans cette boutique",
     shopNoProducts: "Cette boutique n'a pas encore de produits en ligne.",
@@ -412,9 +460,10 @@ pendingApproval: "En attente d'approbation",
     alreadyReviewed: "Vous avez déjà donné votre avis sur ce produit.",
     relatedProducts: "Dans la même catégorie",
     productNotFound: "Ce produit n'existe pas ou n'est plus en vente",
-    productNotFoundText: "Il a peut-être été retiré par le vendeur. Parcourez le catalogue pour trouver un article similaire.",
+    productNotFoundText:
+      "Il a peut-être été retiré par le vendeur. Parcourez le catalogue pour trouver un article similaire.",
     photoOf: (i) => `Photo ${i}`,
-    zoomPhoto: "Agrandir la photo"
+    zoomPhoto: "Agrandir la photo",
   },
   en: {
     // Header
@@ -424,10 +473,10 @@ pendingApproval: "En attente d'approbation",
     profile: "Profile",
     signin: "Sign In",
     language: "Language",
-    
+
     // Navigation Categories
     food_drinks: "Food & Drinks",
-    sports_articles: "Sports Articles", 
+    sports_articles: "Sports Articles",
     handicrafts: "Handicrafts & Handmade",
     electronics: "Electronics",
     professional_equipment: "Professional Equipment",
@@ -438,7 +487,7 @@ pendingApproval: "En attente d'approbation",
     services: "Services",
     clothing_accessories: "Clothing & Accessories",
     travel_tickets: "Travel & Tickets",
-    
+
     // Homepage
     welcome: "Welcome to Nengoo",
     subtitle: "Your trusted Cameroonian marketplace",
@@ -455,7 +504,8 @@ pendingApproval: "En attente d'approbation",
       accountType: "Account type",
       buyer: "Buying",
       seller: "Selling",
-      buyerIntro: "Find your orders, your favourites and your delivery tracking.",
+      buyerIntro:
+        "Find your orders, your favourites and your delivery tracking.",
       sellerIntro: "Manage your shop, your products and your orders.",
       whatsapp: "WhatsApp number",
       countryCode: "Country code",
@@ -471,12 +521,14 @@ pendingApproval: "En attente d'approbation",
       sellerSignup: "Open a shop",
       home: "Back to home",
       failed: "Sign-in refused. Check your number and password.",
-      offline: "The server isn't responding. Check your connection and try again.",
+      offline:
+        "The server isn't responding. Check your connection and try again.",
     },
 
     signupPage: {
       title: "Create a Nengoo account",
-      invalidPhone: "Incomplete number: check the number of digits for the selected country.",
+      invalidPhone:
+        "Incomplete number: check the number of digits for the selected country.",
       buyerIntro: "Order in minutes and track your deliveries.",
       sellerIntro: "Our team reviews every request before opening the shop.",
       yourAccount: "Your account",
@@ -493,7 +545,8 @@ pendingApproval: "En attente d'approbation",
       description: "Description",
       descriptionPlaceholder: "What you sell, and for how long…",
       restaurant: "I run a restaurant",
-      restaurantHint: "You will be able to list your dishes, ordered online or on WhatsApp.",
+      restaurantHint:
+        "You will be able to list your dishes, ordered online or on WhatsApp.",
       descriptionRequired: "Describe your shop in a few words.",
       buyerSubmit: "Create my account",
       sellerSubmit: "Send my request",
@@ -508,7 +561,8 @@ pendingApproval: "En attente d'approbation",
       submit: "Get the link",
       sending: "Sending…",
       sentTitle: "Check your inbox",
-      sentText: "If an account uses {email}, a link to change the password has just been sent there.",
+      sentText:
+        "If an account uses {email}, a link to change the password has just been sent there.",
       sentHint: "Nothing received? Check your spam folder.",
       otherAddress: "Try another address",
       backToLogin: "Back to sign in",
@@ -541,7 +595,8 @@ pendingApproval: "En attente d'approbation",
       ],
       delay: "Processed within 24 to 48 business hours.",
       support: "Contact support",
-      supportMessage: "Hello, I'd like an update on my seller registration request on Nengoo.",
+      supportMessage:
+        "Hello, I'd like an update on my seller registration request on Nengoo.",
     },
 
     // Assistant
@@ -549,13 +604,17 @@ pendingApproval: "En attente d'approbation",
       title: "Nengoo Assistant",
       cta: "Nengoo Assistant – Find your product",
       subtitle: "Your shopping advisor",
-      welcome: "Hello! Tell me what you're looking for, your budget and your city, or send a photo of a product, and I'll show you the offers available on Nengoo.",
+      welcome:
+        "Hello! Tell me what you're looking for, your budget and your city, or send a photo of a product, and I'll show you the offers available on Nengoo.",
       examples: [
         "I'm looking for an Android phone with a budget of 80,000 FCFA",
         "I need a laptop for Excel and online classes",
         "I'm looking for a motorbike in Douala",
       ],
-      productExamples: ["Is this product right for me?", "Show me similar products"],
+      productExamples: [
+        "Is this product right for me?",
+        "Show me similar products",
+      ],
       placeholder: "Type your request…",
       send: "Send",
       searching: "Checking the catalogue…",
@@ -565,7 +624,8 @@ pendingApproval: "En attente d'approbation",
       error: "I couldn't answer. Check your connection and try again.",
       soldBy: "Sold by",
       trackOrder: "Track my order",
-      notice: "Your messages and photos go to an AI provider: don't include personal data. Check answers on the listing.",
+      notice:
+        "Your messages and photos go to an AI provider: don't include personal data. Check answers on the listing.",
       photoAdd: "Search with a photo",
       photoAttached: "Photo to send",
       photoSent: "Photo sent",
@@ -575,7 +635,7 @@ pendingApproval: "En attente d'approbation",
       photoError: "I couldn't read this image. Try another photo.",
       privacy: "Privacy",
     },
-    
+
     // Product
     addToCart: "Add to Cart",
     addShort: "Add",
@@ -591,7 +651,7 @@ pendingApproval: "En attente d'approbation",
     rating: "Rating",
     specifications: "Specifications",
     description: "Description",
-    
+
     // Cart
     shoppingCart: "Shopping Cart",
     quantity: "Quantity",
@@ -603,7 +663,7 @@ pendingApproval: "En attente d'approbation",
     continueShipping: "Continue Shopping",
     removeItem: "Remove",
     emptyCart: "Your cart is empty",
-    
+
     // Checkout
     billingInfo: "Billing Information",
     shippingInfo: "Shipping Information",
@@ -611,7 +671,7 @@ pendingApproval: "En attente d'approbation",
     firstName: "First Name",
     lastName: "Last Name",
     email: "Email",
-phone: "Phone",
+    phone: "Phone",
     address: "Address",
     city: "City",
     region: "Region",
@@ -623,26 +683,33 @@ phone: "Phone",
     placeOrder: "Place Order",
     yourDetails: "Your details",
     fullName: "Name",
-    phoneHint: "The seller will call you or message you on WhatsApp at this number.",
+    phoneHint:
+      "The seller will call you or message you on WhatsApp at this number.",
     emailOptional: "Email (optional)",
     neighborhood: "Neighbourhood",
     landmark: "Landmark",
     landmarkHint: "E.g. opposite the pharmacy, behind the school…",
     addressOptional: "Address (optional)",
     orderPlaced: "Order placed",
-    orderPlacedText: (n) => n > 1 ? `Your ${n} orders have been sent to the sellers.` : "Your order has been sent to the seller.",
+    orderPlacedText: (n) =>
+      n > 1
+        ? `Your ${n} orders have been sent to the sellers.`
+        : "Your order has been sent to the seller.",
     orderNumber: "Order number",
-    orderNextStep: "The seller will contact you to confirm. Keep this number to track your order.",
+    orderNextStep:
+      "The seller will contact you to confirm. Keep this number to track your order.",
     trackOrder: "Track my order",
     trackOrderTitle: "Order tracking",
-    trackOrderIntro: "Enter your order number and the phone number used to order. No account needed.",
+    trackOrderIntro:
+      "Enter your order number and the phone number used to order. No account needed.",
     trackButton: "Show my order",
     orderNotFound: "No order matches this number and phone.",
     orderedOn: "Ordered on",
     continueShopping: "Continue shopping",
     deliveryCode: "Pickup code",
-    deliveryCodeHint: "Give it to the seller, the courier or the pickup point to collect your order. Only share it when you receive your parcel.",
-    
+    deliveryCodeHint:
+      "Give it to the seller, the courier or the pickup point to collect your order. Only share it when you receive your parcel.",
+
     // Footer
     about: "About",
     contact: "Contact",
@@ -653,7 +720,7 @@ phone: "Phone",
     newsletter: "Newsletter",
     subscribe: "Subscribe",
     footerText: "Nengoo - Your trusted Cameroonian marketplace since 2025",
-    
+
     // Authentication
     login: "Sign In",
     signup: "Sign Up",
@@ -668,24 +735,27 @@ phone: "Phone",
     selectCity: "Choose your city",
     signupAsSeller: "Seller Registration",
     signupAsBuyer: "Buyer Registration",
-createAccount: "Create Account",
+    createAccount: "Create Account",
     haveAccount: "Already have an account?",
     noAccount: "Don't have an account?",
     pendingApproval: "Pending Approval",
-    approvalMessage: "Your seller registration request has been submitted. You will receive a WhatsApp confirmation once your account is approved by the administrator.",
+    approvalMessage:
+      "Your seller registration request has been submitted. You will receive a WhatsApp confirmation once your account is approved by the administrator.",
     backToHome: "Back to Home",
     logout: "Logout",
     welcomeBack: "Welcome Back",
 
     // Homepage (redesign)
     heroTitle: "Cameroon's sellers, gathered in one market",
-    heroText: "Browse their products, add them to your cart or message the seller directly on WhatsApp.",
+    heroText:
+      "Browse their products, add them to your cart or message the seller directly on WhatsApp.",
     browseCatalog: "Browse the catalog",
     pickupPoints: "Pickup points",
     shopByCategory: "Shop by category",
     allProducts: "All products",
     highlightsTitle: "Featured",
-    highlightsSubtitle: "The most requested, ordered and best-rated products and services right now.",
+    highlightsSubtitle:
+      "The most requested, ordered and best-rated products and services right now.",
     highlightLabels: {
       promoted: "Nengoo pick",
       top_ordered: "Often ordered",
@@ -693,18 +763,21 @@ createAccount: "Create Account",
       most_viewed: "Popular",
       top_rated: "Top rated",
     },
-    productCount: (n) => `${n} product${n > 1 ? 's' : ''}`,
+    productCount: (n) => `${n} product${n > 1 ? "s" : ""}`,
     newBadge: "New",
     serviceBadge: "Service",
     contactSeller: "Contact",
     seeService: "View service",
-    serviceHint: "This service is booked directly with the seller: describe what you need and they will reply with availability and price.",
+    serviceHint:
+      "This service is booked directly with the seller: describe what you need and they will reply with availability and price.",
     mealBadge: "Dish",
     seeMeal: "View dish",
-    mealHint: "This dish is ordered directly from the restaurant: give the quantity, time and delivery or pickup place.",
+    mealHint:
+      "This dish is ordered directly from the restaurant: give the quantity, time and delivery or pickup place.",
     mealAvailable: "Available",
     mealSoldOut: "Sold out",
-    serviceNoWhatsApp: "The seller has no WhatsApp number: send them a message.",
+    serviceNoWhatsApp:
+      "The seller has no WhatsApp number: send them a message.",
     // Property and vehicle listings (WhatsApp contact)
     propertyBadge: "Property",
     vehicleBadge: "Vehicle",
@@ -712,25 +785,33 @@ createAccount: "Create Account",
     saleBadge: "For sale",
     seeListing: "View listing",
     perUnit: { rent_night: "night", rent_month: "month", rent_day: "day" },
-    propertyRentHint: "Pick your dates: the request goes out on WhatsApp and the host confirms availability and terms (deposit, check-in).",
-    propertySaleHint: "This property is for sale: contact the seller to arrange a visit.",
-    vehicleRentHint: "Pick your dates: the request goes out on WhatsApp and the owner confirms availability and terms (driver, deposit).",
-    vehicleSaleHint: "This vehicle is for sale: contact the seller to see it or take a test drive.",
+    propertyRentHint:
+      "Pick your dates: the request goes out on WhatsApp and the host confirms availability and terms (deposit, check-in).",
+    propertySaleHint:
+      "This property is for sale: contact the seller to arrange a visit.",
+    vehicleRentHint:
+      "Pick your dates: the request goes out on WhatsApp and the owner confirms availability and terms (driver, deposit).",
+    vehicleSaleHint:
+      "This vehicle is for sale: contact the seller to see it or take a test drive.",
     checkIn: "Check-in",
     checkOut: "Check-out",
     rentStart: "Start",
     rentEnd: "End",
     moveIn: "Move-in date",
     guests: "Guests",
-    stayEstimate: (count, unit, total) => `${count} ${unit}${count > 1 ? 's' : ''} · about ${total}`,
+    stayEstimate: (count, unit, total) =>
+      `${count} ${unit}${count > 1 ? "s" : ""} · about ${total}`,
     bookOnWhatsApp: "Request on WhatsApp",
     whatsappSeller: "WhatsApp",
     privacyPolicy: "Privacy policy",
     deleteAccount: "Delete my account",
     rightsReserved: "All rights reserved.",
     noProducts: "No products yet",
-    noProductsText: "Sellers are adding their items. Come back soon or browse the catalog.",
+    noProductsText:
+      "Sellers are adding their items. Come back soon or browse the catalog.",
     loadingProducts: "Loading products…",
+    loadingMore: "Loading more products…",
+    showMoreProducts: "Show more products",
 
     // Catalog
     catalogTitle: "Catalog",
@@ -749,7 +830,8 @@ createAccount: "Create Account",
     pickupSortLocate: "Nearest to me",
     pickupSortLocating: "Locating…",
     pickupSortLocateError: "Location unavailable: pick a point from the list.",
-    pickupSortHint: (name) => `Products from the shops closest to "${name}" first.`,
+    pickupSortHint: (name) =>
+      `Products from the shops closest to "${name}" first.`,
     pickupSortNone: "No pickup point with a location yet.",
     pickupDistance: (d) => `Shop ${d} away`,
     maxPrice: "Maximum price",
@@ -757,38 +839,47 @@ createAccount: "Create Account",
     resetFilters: "Reset filters",
     noMatch: "No products match these filters",
     noMatchText: "Raise the maximum price or pick another category.",
-    loadError: "Products could not be loaded. Check your connection, then try again.",
+    loadError:
+      "Products could not be loaded. Check your connection, then try again.",
     retry: "Try again",
 
     // Pickup points
-    pickupIntro: "Have your order delivered to a pickup point near you, then collect it during its opening hours.",
+    pickupIntro:
+      "Have your order delivered to a pickup point near you, then collect it during its opening hours.",
     howItWorks: "How it works",
     pickupSteps: [
       "Choose a pickup point when you place your order.",
       "The seller drops your item off at that point.",
       "You are notified as soon as the parcel arrives.",
-      "Collect it during opening hours."
+      "Collect it during opening hours.",
     ],
     allCities: "All cities",
     managedBy: (n) => `Run by ${n}`,
     call: "Call",
     directions: "Directions",
-    pickupCount: (n) => `${n} pickup point${n > 1 ? 's' : ''}`,
+    pickupCount: (n) => `${n} pickup point${n > 1 ? "s" : ""}`,
     pickupEmpty: "No pickup points yet",
-    pickupEmptyText: "Pickup points are coming soon. Meanwhile, choose home delivery when you check out.",
-    pickupError: "Pickup points could not be loaded. Check your connection, then try again.",
+    pickupEmptyText:
+      "Pickup points are coming soon. Meanwhile, choose home delivery when you check out.",
+    pickupError:
+      "Pickup points could not be loaded. Check your connection, then try again.",
     pickupMapLabel: "Map of pickup points",
     findNearest: "Find the nearest pickup point",
     locating: "Locating…",
     nearestPoint: "Nearest",
-    nearestIntro: (name, distance) => `The nearest pickup point is “${name}”, ${distance} away as the crow flies.`,
+    nearestIntro: (name, distance) =>
+      `The nearest pickup point is “${name}”, ${distance} away as the crow flies.`,
     yourPosition: "You are here",
-    locationDenied: "Location denied. Allow it in your browser, or choose your city below.",
-    locationUnavailable: "Your location could not be found. Try again, or choose your city below.",
-    locationPrivacy: "Your location stays in your browser: it is only used to compute distances.",
+    locationDenied:
+      "Location denied. Allow it in your browser, or choose your city below.",
+    locationUnavailable:
+      "Your location could not be found. Try again, or choose your city below.",
+    locationPrivacy:
+      "Your location stays in your browser: it is only used to compute distances.",
     showOnMap: "Show on map",
-    notOnMap: (n) => `${n} pickup point${n > 1 ? 's have' : ' has'} no GPS position and ${n > 1 ? 'are' : 'is'} not shown on the map.`,
-    
+    notOnMap: (n) =>
+      `${n} pickup point${n > 1 ? "s have" : " has"} no GPS position and ${n > 1 ? "are" : "is"} not shown on the map.`,
+
     // Product page
     soldBy: "Sold by",
     contactWhatsApp: "Contact on WhatsApp",
@@ -805,7 +896,7 @@ createAccount: "Create Account",
     shopNotFoundText: "This shop doesn't exist or is no longer online.",
     browseCatalog: "Browse the catalog",
     shopSince: (y) => `On Nengoo since ${y}`,
-    shopProductCount: (n) => `${n} product${n > 1 ? 's' : ''}`,
+    shopProductCount: (n) => `${n} product${n > 1 ? "s" : ""}`,
     shopProductsTitle: "Products from this shop",
     shopSearch: "Search this shop",
     shopNoProducts: "This shop has no products online yet.",
@@ -819,7 +910,7 @@ createAccount: "Create Account",
     send: "Send",
     share: "Share",
     reviewsTitle: "Customer reviews",
-    reviewsCount: (n) => `${n} review${n > 1 ? 's' : ''}`,
+    reviewsCount: (n) => `${n} review${n > 1 ? "s" : ""}`,
     noReviews: "No reviews for this product yet.",
     leaveReview: "Write a review",
     yourRating: "Your rating",
@@ -828,8 +919,9 @@ createAccount: "Create Account",
     alreadyReviewed: "You have already reviewed this product.",
     relatedProducts: "In the same category",
     productNotFound: "This product does not exist or is no longer for sale",
-    productNotFoundText: "The seller may have removed it. Browse the catalog to find a similar item.",
+    productNotFoundText:
+      "The seller may have removed it. Browse the catalog to find a similar item.",
     photoOf: (i) => `Photo ${i}`,
-    zoomPhoto: "Enlarge photo"
-  }
+    zoomPhoto: "Enlarge photo",
+  },
 };

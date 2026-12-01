@@ -75,7 +75,7 @@ const PWAInstallPrompt = () => {
             aria-label="Fermer"
             className="text-white hover:text-gray-200 transition-colors"
           >
-            <CloseIcon className="w-5 h-5" />
+            <CloseIcon className="w-5 h-5 relative -top-4 left-4" />
           </button>
         </div>
       </div>

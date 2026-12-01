@@ -80,6 +80,8 @@ import seo_pages
 import html as html_lib
 from promo import PromoError, compute_discounts as compute_promo_discounts, describe as promo_describe,     lines_by_seller as promo_lines_by_seller
 from product_search import normalize_query, search_products, search_products_detailed
+import product_listing
+from geocode import distance_km
 from image_variants import (aligned_variants, refresh_product_variants, refresh_hero_variants,
                             hero_variants_missing, known_hero_sources, hero_sources)
 from sms import order_created_text, order_status_text, send_sms
@@ -137,6 +139,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With",
                    "X-Seller-Id", "X-Buyer-Id", "X-User-Id", "X-User-Type", "User-Id", "User-Type",
                    "Sender-Id", "Sender-Type", "X-Admin-Role", "X-Admin-Id", "X-App-Version", "X-Platform"],
+    # Lisibles par le site (autre domaine) : total des listes chargées par lots
+    expose_headers=["X-Total-Count", "X-Random-Seed"],
 )
 
 # --- Utility Functions ---
@@ -1704,6 +1708,12 @@ async def get_products(
     max_price: Optional[float] = Query(None, alias="maxPrice"),
     # Page de résultats : une recherche sans résultat est enregistrée
     track: bool = False,
+    # sort=random : graine de l'ordre (même graine, mêmes pages ; renvoyée
+    # dans X-Random-Seed quand elle est tirée par le serveur)
+    seed: Optional[int] = None,
+    # sort=pickup : position du point de retrait (boutiques les plus proches d'abord)
+    near_lat: Optional[float] = None,
+    near_lng: Optional[float] = None,
 ):
     query = {}
     if category:
@@ -1717,6 +1727,31 @@ async def get_products(
             query["price"] = {"$gt": 0}
     if seller_id:
         query["sellerId"] = seller_id
+
+    if not (search and search.strip()):
+        # Sans recherche : MongoDB filtre, trie et découpe la page ; seuls les
+        # produits affichés passent par la mémoire du serveur
+        prices = product_listing.price_filter(min_price, max_price)
+        if prices:
+            query.update(prices)
+        order = sort if sort in product_listing.SORTS else None
+        if order == "random" and seed is None:
+            seed = product_listing.new_seed()
+            response.headers["X-Random-Seed"] = str(seed)
+        seller_ids = None
+        if order == "pickup":
+            if near_lat is None or near_lng is None:
+                order = "recent"
+            else:
+                sellers = await db.sellers.find(
+                    {"latitude": {"$ne": None}, "longitude": {"$ne": None}},
+                    {"_id": 0, "id": 1, "latitude": 1, "longitude": 1}).to_list(None)
+                seller_ids = product_listing.sellers_by_distance(sellers, near_lat, near_lng, distance_km)
+        pipeline = product_listing.page_pipeline(query, order, skip, limit, seed or 0, seller_ids)
+        products = await db.products.aggregate(pipeline, **product_listing.aggregate_options(order)).to_list(None)
+        total = len(products) if limit is None and not skip else await db.products.count_documents(query)
+        response.headers["X-Total-Count"] = str(total)
+        return [Product(**p) for p in await with_seller_details(products)]
 
     products = await db.products.find(query).to_list(None)
     if min_price is not None or max_price is not None:
@@ -1780,6 +1815,23 @@ async def list_search_misses(limit: int = Query(50, ge=1, le=500), days: int = Q
 
 class MaxPriceResponse(BaseModel):
     maxPrice: float
+
+
+@api_router.get("/products/category-counts")
+async def get_product_category_counts(status_filter: Optional[str] = Query(None, alias="status")):
+    """Nombre de produits par id de catégorie (filtres du catalogue), calculé
+    par la base : le site n'a plus besoin de charger tout le catalogue."""
+    match: Dict[str, Any] = {}
+    if status_filter:
+        match["status"] = status_filter
+        if status_filter == "approved":
+            match["price"] = {"$gt": 0}
+    rows = await db.products.aggregate([
+        {"$match": match},
+        {"$group": {"_id": "$category", "n": {"$sum": 1}}},
+    ]).to_list(None)
+    return {row["_id"]: row["n"] for row in rows if row.get("_id")}
+
 
 @api_router.get("/products/max-price", response_model=MaxPriceResponse)
 async def get_max_product_price():
