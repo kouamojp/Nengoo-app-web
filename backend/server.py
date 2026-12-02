@@ -2504,11 +2504,16 @@ async def create_product_interaction(
     })
 
     if existing:
-        # Update existing interaction
+        # Update existing interaction. Une prise de contact reste acquise :
+        # un favori ou une note (envoyés avec "VIEW") ne doit pas l'effacer,
+        # sinon le vendeur disparaît de « Vendeurs contactés ».
+        new_type = interaction_data.interaction
+        if existing.get("interaction") == "GET_IN_TOUCH":
+            new_type = "GET_IN_TOUCH"
         update_data = {
             "isFavourite": interaction_data.isFavourite,
             "rating": interaction_data.rating,
-            "interaction": interaction_data.interaction,
+            "interaction": new_type,
             "timestamp": datetime.utcnow()
         }
         await db.interactions.update_one(
