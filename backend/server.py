@@ -141,6 +141,9 @@ app.add_middleware(
                    "Sender-Id", "Sender-Type", "X-Admin-Role", "X-Admin-Id", "X-App-Version", "X-Platform"],
     # Lisibles par le site (autre domaine) : total des listes chargées par lots
     expose_headers=["X-Total-Count", "X-Random-Seed"],
+    # Le navigateur garde la réponse à la requête OPTIONS 2 h (plafond de Chrome)
+    # au lieu de 10 min : beaucoup moins d'appels au serveur Python
+    max_age=7200,
 )
 
 # --- Utility Functions ---
