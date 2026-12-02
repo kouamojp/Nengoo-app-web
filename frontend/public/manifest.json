@@ -10,6 +10,13 @@
   "scope": "/",
   "lang": "fr-FR",
   "categories": ["shopping", "business", "lifestyle"],
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=nengoo.com",
+      "id": "nengoo.com"
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-v2-72x72.png",
