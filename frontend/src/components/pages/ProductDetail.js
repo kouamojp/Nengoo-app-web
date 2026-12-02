@@ -686,7 +686,7 @@ const ProductDetail = (props) => {
                   <button
                     onClick={() => addToCart(product, quantity)}
                     disabled={!product.inStock}
-                    className="flex-1 min-w-[12rem] h-12 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-600 text-white font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                    className="flex-1 min-w-[12rem] h-12 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:bg-gray-200 disabled:text-gray-700 text-white font-bold inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <CartIcon className="w-5 h-5" strokeWidth={2.2} />
                     {t.addToCart}
