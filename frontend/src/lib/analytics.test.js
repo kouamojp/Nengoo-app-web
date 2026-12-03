@@ -1,4 +1,4 @@
-import { toItem, trackAddToCart, trackPurchase, trackViewItem } from './analytics';
+import { toItem, trackAddToCart, trackContactSeller, trackPurchase, trackViewItem } from './analytics';
 
 beforeEach(() => { window.gtag = jest.fn(); });
 afterEach(() => { delete window.gtag; });
@@ -66,4 +66,14 @@ test('a page left before its title arrives is still counted', async () => {
 test('does nothing without the Google tag', () => {
   delete window.gtag;
   expect(() => trackViewItem({ id: 1, name: 'x', price: 1 })).not.toThrow();
+});
+
+test('contact vendeur : generate_lead avec le produit, ou la boutique seule', () => {
+  trackContactSeller({ product: { id: 9, name: 'Coiffure', price: 8000, promoPrice: 6000, sellerName: 'Salon Ada' } });
+  expect(window.gtag).toHaveBeenCalledWith('event', 'generate_lead', expect.objectContaining({
+    currency: 'XAF', value: 6000, lead_source: 'whatsapp_product',
+    items: [expect.objectContaining({ item_id: '9', affiliation: 'Salon Ada' })],
+  }));
+  trackContactSeller({ sellerName: ' Salon  Ada ' });
+  expect(window.gtag).toHaveBeenLastCalledWith('event', 'generate_lead', { lead_source: 'whatsapp_shop', affiliation: 'Salon Ada' });
 });

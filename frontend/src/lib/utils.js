@@ -1,4 +1,5 @@
 import { isListing, isProperty, isRental, offerOf } from './productRules';
+import { trackContactSeller } from './analytics';
 
 export const API_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 
@@ -99,7 +100,10 @@ export const contactSellerOnWhatsApp = ({ product, whatsapp, sellerId, sellerNam
       sellerName: sellerName || product.sellerName,
     }),
   }).catch(() => {});
-  return openWhatsApp(whatsapp, generateProductWhatsAppMessage(product, language, request));
+  const opened = openWhatsApp(whatsapp, generateProductWhatsAppMessage(product, language, request));
+  // Conversion Google seulement si WhatsApp s'est vraiment ouvert (numéro valide)
+  if (opened) trackContactSeller({ product: { ...product, sellerName: sellerName || product.sellerName } });
+  return opened;
 };
 
 export const createSlug = (text) => {

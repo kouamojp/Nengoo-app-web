@@ -135,3 +135,16 @@ export const trackPurchase = (orders, couponCode) => {
     });
   });
 };
+
+// Contact du vendeur sur WhatsApp : l'achat se conclut hors du site, c'est donc
+// la conversion des services, biens, véhicules et plats sans panier. Événement
+// « generate_lead » recommandé par Google, importable comme conversion Ads.
+// Sans produit (bouton de la boutique) : seulement le vendeur.
+export const trackContactSeller = ({ product, sellerName } = {}) => {
+  if (!product) {
+    send('generate_lead', { lead_source: 'whatsapp_shop', ...(sellerName && { affiliation: textOf(sellerName) }) });
+    return;
+  }
+  const item = toItem(product);
+  send('generate_lead', { currency: CURRENCY, value: item.price, lead_source: 'whatsapp_product', items: [item] });
+};

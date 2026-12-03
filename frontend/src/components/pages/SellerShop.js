@@ -8,6 +8,7 @@ import ProductGridSkeleton from '../ui/ProductGridSkeleton';
 import { RichText } from '../ui/RichText';
 import { PinIcon, WhatsAppIcon, SearchIcon, BoxIcon, ClockIcon, ExternalIcon } from '../ui/Icons';
 import { openWhatsApp } from '../../lib/utils';
+import { trackContactSeller } from '../../lib/analytics';
 import { translations } from '../../lib/translations';
 import { cardImage } from '../../lib/productImages';
 import { isBlank, safeLink, toPlainText } from '../../lib/richText';
@@ -207,7 +208,9 @@ const SellerShop = (props) => {
             <div className="mt-6 sm:mt-8 sm:pl-[7.5rem]">
               <button
                 type="button"
-                onClick={() => openWhatsApp(seller.whatsapp)}
+                onClick={() => {
+                  if (openWhatsApp(seller.whatsapp)) trackContactSeller({ sellerName: seller.businessName });
+                }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold transition-colors"
               >
                 <WhatsAppIcon className="w-5 h-5" />
