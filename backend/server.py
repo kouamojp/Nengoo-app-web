@@ -1910,6 +1910,7 @@ async def generate_sitemap():
         add("/pickup-points", None, "weekly", "0.6")
         add("/about", None, "monthly", "0.5")
         add("/privacy-policy", None, "yearly", "0.3")
+        add("/livraison-retours", None, "yearly", "0.4")
 
         seen = set()
         for category in categories:

@@ -80,6 +80,9 @@ const Footer = ({ language }) => {
             <Link to="/suivi-commande" className={linkClass}>
               {t.trackOrder}
             </Link>
+            <Link to="/livraison-retours" className={linkClass}>
+              {t.shippingReturns}
+            </Link>
             <Link to="/privacy-policy" className={linkClass}>
               {t.privacyPolicy}
             </Link>

@@ -36,6 +36,7 @@ const BuyerVerification = lazy(() => import('./components/admin/BuyerVerificatio
 const PickupPointsMap = lazy(() => import('./components/pages/PickupPointsMap'));
 const DeleteAccount = lazy(() => import('./components/pages/DeleteAccount'));
 const TrackOrder = lazy(() => import('./components/pages/TrackOrder'));
+const ShippingReturns = lazy(() => import('./components/pages/ShippingReturns'));
 const CourierPage = lazy(() => import('./components/pages/CourierPage'));
 const DocumentStore = lazy(() => import('./components/pages/DocumentStore'));
 const DocumentDetail = lazy(() => import('./components/pages/DocumentDetail'));
@@ -192,6 +193,7 @@ function App() {
             <Route path="/privacy-policy" element={<PrivacyPolicy {...appProps} />} />
             <Route path="/delete-account" element={<DeleteAccount {...appProps} />} />
             <Route path="/suivi-commande" element={<TrackOrder {...appProps} />} />
+            <Route path="/livraison-retours" element={<ShippingReturns {...appProps} />} />
             <Route path="/track-order" element={<TrackOrder {...appProps} />} />
             <Route path="/livreur/:token" element={<CourierPage />} />
             <Route path="/documents" element={<DocumentStore {...appProps} />} />

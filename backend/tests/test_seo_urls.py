@@ -158,7 +158,7 @@ def test_readable_addresses_and_redirects(monkeypatch):
             assert "/catalog/electronique" not in sitemap and "chez-awa" not in sitemap
             assert "%C3" not in sitemap
             assert "<lastmod>2026-03-14</lastmod>" in sitemap
-            assert sitemap.count("<lastmod>") == sitemap.count("<url>") - 3  # pages fixes sans date
+            assert sitemap.count("<lastmod>") == sitemap.count("<url>") - 4  # pages fixes sans date (points de retrait, à propos, confidentialité, livraison-retours)
         finally:
             await client.drop_database(name)
             client.close()
