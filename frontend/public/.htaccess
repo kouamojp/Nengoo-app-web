@@ -9,6 +9,9 @@ RewriteRule ^(.*)$ https://www.nengoo.com/$1 [L,R=301]
 # Sitemap généré par le backend
 RewriteRule ^sitemap\.xml$ og-proxy.php?type=sitemap [L,QSA]
 
+# Flux produits pour Google Merchant Center, généré par le backend
+RewriteRule ^merchant-feed\.xml$ og-proxy.php?type=merchant [L]
+
 # Fiches produit, boutiques et catégories : index.html avec le contenu, le
 # titre, les aperçus (Open Graph) et les données structurées déjà dedans,
 # pour tout le monde (page.php). Anciennes adresses : redirection 301.

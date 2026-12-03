@@ -1,5 +1,6 @@
 <?php
-// Relais vers le backend FastAPI pour les aperçus Open Graph et le sitemap.
+// Relais vers le backend FastAPI pour les aperçus Open Graph, le sitemap et
+// le flux Google Merchant Center.
 $backend = 'https://backend.nengoo.com';
 
 $type = $_GET['type'] ?? '';
@@ -13,6 +14,10 @@ if ($type === 'product') {
     $contentType = 'text/html; charset=utf-8';
 } elseif ($type === 'sitemap') {
     $url = $backend . '/sitemap.xml';
+    $contentType = 'application/xml; charset=utf-8';
+} elseif ($type === 'merchant') {
+    // Flux produits pour Google Merchant Center
+    $url = $backend . '/merchant-feed.xml';
     $contentType = 'application/xml; charset=utf-8';
 } else {
     http_response_code(404);

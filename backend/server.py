@@ -77,6 +77,7 @@ from catalog_rules import CITIES, normalize_city, product_issues, whatsapp_digit
 from geocode import geocode, suggest as geocode_suggest, SuggestUnavailable
 from og_image import og_image_for
 import seo_pages
+import merchant_feed
 import html as html_lib
 from promo import PromoError, compute_discounts as compute_promo_discounts, describe as promo_describe,     lines_by_seller as promo_lines_by_seller
 from product_search import normalize_query, search_products, search_products_detailed
@@ -1937,6 +1938,25 @@ async def generate_sitemap():
     except Exception as e:
         logging.error(f"❌ [SEO] Error generating sitemap: {str(e)}")
         raise HTTPException(status_code=500, detail="Error generating sitemap")
+
+
+@app.get("/merchant-feed.xml", response_class=Response)
+async def generate_merchant_feed():
+    """Flux produits pour Google Merchant Center (voir merchant_feed.py)."""
+    try:
+        await seo_slugs_ready()
+        products = await db.products.find(
+            {"status": "approved", "stock": {"$gt": 0}},
+            {"_id": 0, "id": 1, "slug": 1, "name": 1, "description": 1, "price": 1,
+             "promoPrice": 1, "stock": 1, "kind": 1, "status": 1, "condition": 1,
+             "brand": 1, "category": 1, "sellerName": 1, "images": 1, "previews": 1},
+        ).to_list(None)
+        categories = await db.categories.find({}, {"_id": 0, "id": 1, "name": 1, "parentId": 1}).to_list(None)
+        xml_content = merchant_feed.build_feed(products, categories, SITE_URL)
+        return Response(content=xml_content, media_type="application/xml")
+    except Exception as e:
+        logging.error(f"❌ [Merchant] Error generating feed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Error generating merchant feed")
 
 
 def _find_category(categories: List[dict], segment: str) -> Optional[dict]:
