@@ -7,13 +7,16 @@ en 15 minutes et tombe après 5 essais ratés.
 """
 import secrets
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Callable, Optional, Tuple
 
 import bcrypt
 
 from account_email import account_query
 
 CODE_TTL = timedelta(minutes=15)
+# Lien demandé par la personne elle-même, ou envoyé par l'équipe (lu plus tard)
+LINK_TTL = timedelta(hours=1)
+TEAM_LINK_TTL = timedelta(hours=24)
 MAX_ATTEMPTS = 5
 MIN_PASSWORD_LENGTH = 6  # comme à l'inscription
 
@@ -25,6 +28,21 @@ CLEARED_FIELDS = {
     "reset_code_expiry": None,
     "reset_code_attempts": 0,
 }
+
+
+def change_error(stored_hash: Optional[str], current: Optional[str], new: str,
+                 verify: Callable[[str, str], bool]) -> Optional[Tuple[int, str]]:
+    """Refus (statut, message) d'un changement de mot de passe, sinon None.
+    Le mot de passe actuel est exigé s'il y en a un : un compte créé avec
+    Google n'en a pas, la session suffit alors pour en définir un."""
+    if len(new or "") < MIN_PASSWORD_LENGTH:
+        return 400, f"Le nouveau mot de passe doit contenir au moins {MIN_PASSWORD_LENGTH} caractères."
+    if stored_hash:
+        if not current or not verify(current, stored_hash):
+            return 401, "Mot de passe actuel incorrect."
+        if verify(new, stored_hash):
+            return 400, "Choisissez un mot de passe différent de l'actuel."
+    return None
 
 
 def new_code() -> str:

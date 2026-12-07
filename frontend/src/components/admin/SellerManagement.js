@@ -230,6 +230,35 @@ const SellerManagement = (props) => {
         }
     };
 
+    // Lien par e-mail : le vendeur choisit lui-même son nouveau mot de passe
+    const [sendingReset, setSendingReset] = useState(false);
+    const handleSendResetLink = async (seller) => {
+        if (!(await confirmAction({
+            title: `Envoyer un lien à ${seller.businessName} ?`,
+            message: `Un e-mail sera envoyé à ${seller.email} avec un lien, valable 24 heures, pour choisir un nouveau mot de passe. L'actuel reste valable tant que le vendeur ne l'a pas changé.`,
+            confirmLabel: 'Envoyer le lien',
+            danger: false,
+        }))) return;
+        setSendingReset(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/sellers/${seller.id}/password-reset-link`, {
+                method: 'POST',
+                headers: { 'X-Admin-Role': user.role },
+            });
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(typeof err.detail === 'string' ? err.detail : 'L\'e-mail n\'a pas pu être envoyé.');
+            }
+            const { email } = await response.json();
+            notify(`Lien de changement de mot de passe envoyé à ${email}.`, 'success');
+        } catch (error) {
+            console.error('Error sending password reset link:', error);
+            notify(error.message, 'error');
+        } finally {
+            setSendingReset(false);
+        }
+    };
+
     const handleDeleteSeller = async (sellerId) => {
         if (await confirmAction({ title: 'Supprimer ce vendeur ?', message: 'Sa boutique disparaîtra du site. Cette action est définitive.' })) {
             try {
@@ -277,7 +306,10 @@ const SellerManagement = (props) => {
     // l'adresse est ensuite retouchée à la main (le serveur les recalcule)
     const [suggested, setSuggested] = useState(null);
 
-    const sellerFields = (data, onChange, isEdit, setData) => (
+    const sellerFields = (data, onChange, isEdit, setData) => {
+        // Le lien part vers l'adresse enregistrée, pas celle en cours de saisie
+        const savedEmail = isEdit ? (sellers.find(s => s.id === data.id)?.email || '').trim() : '';
+        return (
         <>
             <div className="grid sm:grid-cols-2 gap-4">
                 <Field label="Nom de la boutique" required>
@@ -294,9 +326,27 @@ const SellerManagement = (props) => {
                 </Field>
             </div>
             {isEdit ? (
-                <Field label="Nouveau mot de passe" hint="Laissez vide pour garder le mot de passe actuel.">
-                    <input type="password" name="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="adm-input" autoComplete="new-password" />
-                </Field>
+                <div className="rounded-xl border border-gray-200 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p className="font-semibold text-gray-900">Lien de changement de mot de passe</p>
+                            <p className="text-sm text-gray-600">
+                                {savedEmail ? `Envoyé par e-mail à ${savedEmail} : le vendeur choisit lui-même son mot de passe.` : 'Enregistrez d\'abord une adresse e-mail.'}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => handleSendResetLink({ ...data, email: savedEmail })}
+                            disabled={!savedEmail || sendingReset}
+                            className="adm-btn adm-btn-secondary"
+                        >
+                            {sendingReset ? 'Envoi…' : 'Envoyer le lien'}
+                        </button>
+                    </div>
+                    <Field label="Ou définir un nouveau mot de passe" hint="Laissez vide pour garder le mot de passe actuel.">
+                        <input type="password" name="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="adm-input" autoComplete="new-password" />
+                    </Field>
+                </div>
             ) : (
                 <Field label="Mot de passe" required>
                     <input type="password" name="password" value={data.password} onChange={onChange} className="adm-input" autoComplete="new-password" required />
@@ -369,7 +419,8 @@ const SellerManagement = (props) => {
                 </span>
             </label>
         </>
-    );
+        );
+    };
 
     const COLUMNS = 6;
 

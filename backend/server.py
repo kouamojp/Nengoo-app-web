@@ -1024,20 +1024,25 @@ async def forgot_password(request: ForgotPasswordRequest, background_tasks: Back
 
     collection = db.sellers if request.user_type == 'seller' else db.users
     user = await collection.find_one(account_query(request.email, request.user_type))
-    if not user:
-        # Don't reveal if user exists
-        return {"message": "If an account exists with this email, a password reset link has been sent."}
+    if user:
+        await send_password_reset(collection, user, request.user_type, background_tasks)
+    # Même réponse dans tous les cas : ne révèle pas si le compte existe
+    return {"message": "If an account exists with this email, a password reset link has been sent."}
 
+async def send_password_reset(collection, user: dict, user_type: str, background_tasks: BackgroundTasks,
+                              by_team: bool = False):
+    """Enregistre un lien (site) et un code (app mobile) de réinitialisation et
+    les envoie par e-mail. Envoyé par l'équipe, le lien reste valable plus
+    longtemps : le vendeur ne le lira pas forcément tout de suite."""
+    link_ttl = password_reset.TEAM_LINK_TTL if by_team else password_reset.LINK_TTL
     reset_token = str(uuid.uuid4())
-    expiry = datetime.utcnow() + timedelta(hours=1)
-    # Le lien sert au site, le code à l'app mobile
     reset_code = password_reset.new_code()
 
     await collection.update_one(
         {"_id": user["_id"]},
         {"$set": {
             "reset_token": reset_token,
-            "reset_token_expiry": expiry,
+            "reset_token_expiry": datetime.utcnow() + link_ttl,
             **password_reset.code_fields(reset_code),
         }}
     )
@@ -1048,21 +1053,22 @@ async def forgot_password(request: ForgotPasswordRequest, background_tasks: Back
     if "nengoo" in str(origins[0]): # simplistic check
          frontend_url = "https://www.nengoo.com"
 
-    reset_link = f"{frontend_url}/reset-password?token={reset_token}&type={request.user_type}"
+    reset_link = f"{frontend_url}/reset-password?token={reset_token}&type={user_type}"
+    hours = int(link_ttl.total_seconds() // 3600)
 
     message = MessageSchema(
-        subject="Réinitialisation de votre mot de passe Nengoo",
+        subject="Changez votre mot de passe Nengoo" if by_team else "Réinitialisation de votre mot de passe Nengoo",
         recipients=[user["email"]],
         template_body={
             "name": user.get("name") or user.get("businessName"),
             "reset_link": reset_link,
-            "reset_code": reset_code
+            "reset_code": reset_code,
+            "by_team": by_team,
+            "link_validity": "1 heure" if hours == 1 else f"{hours} heures",
         },
         subtype="html"
     )
     background_tasks.add_task(fm.send_message, message, template_name="reset_password.html")
-
-    return {"message": "If an account exists with this email, a password reset link has been sent."}
 
 @api_router.post("/auth/reset-password", status_code=status.HTTP_200_OK)
 async def reset_password(request: ResetPasswordRequest):
@@ -2931,6 +2937,45 @@ async def approve_seller(seller_id: str):
     updated_seller = migrate_seller_data(updated_seller)
     return Seller(**updated_seller)
 
+class SellerPasswordChange(BaseModel):
+    currentPassword: Optional[str] = None
+    newPassword: str
+
+@api_router.put("/sellers/{seller_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_seller_password(seller_id: str, data: SellerPasswordChange, request: Request):
+    """Le vendeur connecté change son mot de passe (page Boutique et livraison)."""
+    claims = require_session(request)
+    if not is_account(claims, "seller", seller_id):
+        raise HTTPException(status_code=403, detail="Accès réservé au titulaire du compte.")
+    login_limiter.check("seller-password", request, seller_id)
+
+    seller = await db.sellers.find_one({"id": seller_id})
+    if not seller:
+        raise HTTPException(status_code=404, detail="Seller not found")
+    refused = password_reset.change_error(seller.get("password"), data.currentPassword, data.newPassword, verify_password)
+    if refused:
+        if refused[0] == 401:
+            login_limiter.record_failure("seller-password", request, seller_id)
+        raise HTTPException(status_code=refused[0], detail=refused[1])
+
+    await db.sellers.update_one(
+        {"_id": seller["_id"]},
+        {"$set": {"password": hash_password(data.newPassword), "updatedAt": datetime.utcnow(),
+                  **password_reset.CLEARED_FIELDS}}
+    )
+    login_limiter.record_success("seller-password", request, seller_id)
+
+@api_router.post("/sellers/{seller_id}/password-reset-link", dependencies=[Depends(admin_or_higher_required)])
+async def send_seller_password_reset(seller_id: str, background_tasks: BackgroundTasks):
+    """L'équipe envoie au vendeur, par e-mail, un lien pour choisir un nouveau mot de passe."""
+    seller = await db.sellers.find_one({"id": seller_id})
+    if not seller:
+        raise HTTPException(status_code=404, detail="Seller not found")
+    if not (seller.get("email") or "").strip():
+        raise HTTPException(status_code=400, detail="Ce vendeur n'a pas d'adresse e-mail : ajoutez-la d'abord.")
+    await send_password_reset(db.sellers, seller, "seller", background_tasks, by_team=True)
+    return {"email": seller["email"]}
+
 @api_router.put("/sellers/{seller_id}", response_model=Seller, response_model_exclude=SELLER_PRIVATE_FIELDS)
 async def update_seller(
     seller_id: str, 
@@ -2950,12 +2995,22 @@ async def update_seller(
 
     update_data = seller_data.dict(exclude_unset=True)
     update_data["updatedAt"] = datetime.utcnow()
-    
+
     if not update_data:
         raise HTTPException(status_code=400, detail="No update data provided.")
-    
+
+    # Le vendeur change son mot de passe par PUT /sellers/{id}/password, qui
+    # exige l'actuel : ici, seule l'équipe peut en fixer un. Refus explicite
+    # plutôt que silencieux, pour qu'un écran ne croie pas l'avoir changé.
+    if role not in ["super_admin", "admin"] and update_data.get("password"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Changez votre mot de passe depuis la rubrique « Mot de passe » : le mot de passe actuel est demandé.",
+        )
     if "password" in update_data and update_data["password"]:
         update_data["password"] = hash_password(update_data["password"])
+    else:
+        update_data.pop("password", None)
     
     # Un vendeur ne valide pas lui-même son compte, et la restauration se
     # change par l'équipe après l'inscription

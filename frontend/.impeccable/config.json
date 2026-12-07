@@ -65,6 +65,24 @@
         ],
         "createdAt": "2026-11-29T01:34:52.629Z",
         "reason": "agent: violet #7E22CE is the established Nengoo brand palette (project memory: do not introduce another palette); flat brand text, no gradient"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "backend/templates/reset_password.html"
+        ],
+        "createdAt": "2026-12-07T21:09:40.805Z",
+        "reason": "Claude: e-mail HTML template, Arial is the email-safe system font (no web fonts in mail clients)"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "frontend/src/components/seller/SellerProfile.js"
+        ],
+        "createdAt": "2026-12-07T21:09:40.892Z",
+        "reason": "Claude: purple/violet is Nengoo's established brand palette used across the seller and admin UI, not a gradient tell"
       }
     ]
   }

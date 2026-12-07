@@ -84,6 +84,29 @@ def test_email_is_not_a_regex():
     assert check(account(), "123456", email=".*") is None
 
 
+def same(plain, stored):
+    return plain == stored
+
+
+def test_change_needs_the_current_password():
+    assert password_reset.change_error("old-pass", None, "new-pass", same)[0] == 401
+    assert password_reset.change_error("old-pass", "wrong", "new-pass", same)[0] == 401
+    assert password_reset.change_error("old-pass", "old-pass", "new-pass", same) is None
+
+
+def test_change_refuses_short_or_unchanged_password():
+    assert password_reset.change_error("old-pass", "old-pass", "abc", same)[0] == 400
+    assert password_reset.change_error("old-pass", "old-pass", "old-pass", same)[0] == 400
+
+
+def test_account_without_password_sets_one_from_its_session():
+    assert password_reset.change_error(None, None, "new-pass", same) is None
+
+
+def test_team_link_lasts_longer_than_self_service_link():
+    assert password_reset.TEAM_LINK_TTL > password_reset.LINK_TTL
+
+
 def test_only_buyers_are_filtered_by_type():
     assert password_reset.account_query("a@b.co", "buyer")["type"] == "buyer"
     assert "type" not in password_reset.account_query("a@b.co", "seller")

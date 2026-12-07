@@ -33,6 +33,98 @@ const Row = ({ label, children }) => (
   </div>
 );
 
+const MIN_PASSWORD_LENGTH = 6; // comme le serveur (password_reset.py)
+const EMPTY_PASSWORDS = { current: '', next: '', confirm: '' };
+
+// Changement du mot de passe : l'actuel est demandé, sauf pour un compte
+// créé avec Google qui n'en a jamais défini (le serveur tranche)
+const PasswordSection = ({ user }) => {
+  const [open, setOpen] = useState(false);
+  const [values, setValues] = useState(EMPTY_PASSWORDS);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+  const viaGoogle = Boolean(user.oauth_provider);
+
+  const set = (key) => (e) => setValues(v => ({ ...v, [key]: e.target.value }));
+  const close = () => { setOpen(false); setValues(EMPTY_PASSWORDS); };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setMessage(null);
+    if (values.next !== values.confirm) {
+      setMessage({ type: 'error', text: 'Les deux nouveaux mots de passe ne correspondent pas.' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/sellers/${user.id}/password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: values.current || null, newPassword: values.next }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Le mot de passe n\'a pas pu être changé.');
+      }
+      close();
+      setMessage({ type: 'success', text: 'Mot de passe changé. Utilisez-le à votre prochaine connexion.' });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="adm-card p-5 sm:p-6 mt-6" aria-labelledby="seller-password-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="seller-password-title" className="text-lg font-bold text-purple-950">Mot de passe</h2>
+          <p className="text-sm text-gray-600">Utilisé avec votre numéro WhatsApp pour vous connecter.</p>
+        </div>
+        {!open && (
+          <button type="button" onClick={() => { setMessage(null); setOpen(true); }} className="adm-btn adm-btn-secondary">
+            Changer le mot de passe
+          </button>
+        )}
+      </div>
+
+      {message && (
+        <p role={message.type === 'error' ? 'alert' : 'status'}
+           className={`mt-4 text-sm ${message.type === 'error' ? 'text-red-700' : 'text-green-800'}`}>
+          {message.text}
+        </p>
+      )}
+
+      {open && (
+        <form onSubmit={submit} className="mt-5 space-y-4 max-w-md">
+          <Field label="Mot de passe actuel" required={!viaGoogle}
+                 hint={viaGoogle ? 'Compte créé avec Google : laissez vide si vous n\'avez jamais défini de mot de passe.' : undefined}>
+            <input className="adm-input" type="password" autoComplete="current-password"
+                   required={!viaGoogle} value={values.current} onChange={set('current')} />
+          </Field>
+          <Field label="Nouveau mot de passe" required hint={`Au moins ${MIN_PASSWORD_LENGTH} caractères.`}>
+            <input className="adm-input" type="password" autoComplete="new-password" required
+                   minLength={MIN_PASSWORD_LENGTH} value={values.next} onChange={set('next')} />
+          </Field>
+          <Field label="Confirmer le nouveau mot de passe" required>
+            <input className="adm-input" type="password" autoComplete="new-password" required
+                   minLength={MIN_PASSWORD_LENGTH} value={values.confirm} onChange={set('confirm')} />
+          </Field>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <button type="submit" disabled={saving} className="adm-btn adm-btn-primary">
+              {saving ? 'Enregistrement…' : 'Enregistrer le mot de passe'}
+            </button>
+            <button type="button" onClick={() => { close(); setMessage(null); }} className="adm-btn adm-btn-secondary">
+              Annuler
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+};
+
 const SellerProfile = (props) => {
   const { user, setUser } = props;
   const [form, setForm] = useState(null);
@@ -226,6 +318,8 @@ const SellerProfile = (props) => {
           </div>
         </form>
       )}
+
+      <PasswordSection user={user} />
     </div>
   );
 };

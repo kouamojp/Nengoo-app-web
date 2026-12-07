@@ -103,3 +103,47 @@ def test_seller_position(monkeypatch):
             await client.drop_database(name)
 
     asyncio.run(scenario())
+
+
+def seller_session(seller_id):
+    from starlette.requests import Request
+    return Request({"type": "http", "headers": [], "state": {"auth": {"typ": "seller", "sub": seller_id}}})
+
+
+@needs_db
+def test_only_the_team_sets_a_seller_password_through_the_profile(monkeypatch):
+    """Le vendeur passe par PUT /sellers/{id}/password, qui demande l'actuel."""
+    from fastapi import HTTPException
+    from motor.motor_asyncio import AsyncIOMotorClient
+    name = f"nengoo_pytest_{uuid.uuid4().hex[:6]}"
+
+    async def no_geocode(*_args, **_kwargs):
+        return None
+
+    async def scenario():
+        client = AsyncIOMotorClient("mongodb://127.0.0.1:27017")
+        db = client[name]
+        monkeypatch.setattr(server, "db", db)
+        monkeypatch.setattr(server, "geocode", no_geocode)
+        try:
+            seller = await server.create_seller(server.SellerCreate(**SELLER), BackgroundTasks(), role="admin")
+            original = (await db.sellers.find_one({"id": seller.id}))["password"]
+
+            with pytest.raises(HTTPException) as refused:
+                await server.update_seller(seller.id, server.SellerUpdate(password="pirate1"),
+                                           seller_session(seller.id), BackgroundTasks(), role=None)
+            assert refused.value.status_code == 403
+            assert (await db.sellers.find_one({"id": seller.id}))["password"] == original
+
+            # Un mot de passe vide envoyé avec le profil ne l'efface pas
+            await server.update_seller(seller.id, server.SellerUpdate(deliveryPrice=500, password=""),
+                                       seller_session(seller.id), BackgroundTasks(), role=None)
+            assert (await db.sellers.find_one({"id": seller.id}))["password"] == original
+
+            await server.update_seller(seller.id, server.SellerUpdate(password="choisi1"), None,
+                                       BackgroundTasks(), role="admin")
+            assert server.verify_password("choisi1", (await db.sellers.find_one({"id": seller.id}))["password"])
+        finally:
+            await client.drop_database(name)
+
+    asyncio.run(scenario())
