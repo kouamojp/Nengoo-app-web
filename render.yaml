@@ -1,0 +1,100 @@
+# Blueprint Render : API Nengoo (FastAPI) sur backend.nengoo.com
+#
+# Création : Render > New > Blueprint > dépôt Nengoo-app-web.
+# Render demande alors les valeurs marquées « sync: false » (reprendre celles
+# de backend/.env). Ensuite, à ajouter à la main dans le service :
+#   - Environment > Secret Files : firebase-service-account.json
+#   - MongoDB Atlas > Network Access : les IP sortantes du service
+#   - DNS : CNAME backend -> <service>.onrender.com (remplace l'enregistrement A)
+# Procédure complète : docs/DEPLOY_RENDER.md
+
+services:
+  - type: web
+    name: nengoo-backend
+    runtime: python
+    # Le plus proche du Cameroun parmi les régions Render
+    region: frankfurt
+    # Moins d'un cœur, 512 Mo de RAM (7 $/mois). Passer à 1c-2g (25 $/mois)
+    # si la mémoire sature ou si l'API ralentit aux heures de pointe
+    plan: 0.5c-512mb
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Un seul processus : 512 Mo ne suffisent pas pour deux (environ 100 Mo
+    # chacun au repos, plus les pics). Avec 1c-2g, ajouter --workers 2
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/
+    autoDeployTrigger: commit
+    domains:
+      - backend.nengoo.com
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENVIRONMENT
+        value: production
+      - key: FRONTEND_URL
+        value: https://www.nengoo.com
+      - key: FIREBASE_SERVICE_ACCOUNT_PATH
+        value: /etc/secrets/firebase-service-account.json
+
+      # Base de données
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        sync: false
+
+      # Même clé qu'aujourd'hui, sinon toutes les sessions sont déconnectées
+      - key: JWT_SECRET_KEY
+        sync: false
+
+      # AWS S3 (images et documents)
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_REGION
+        sync: false
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: DOCUMENTS_S3_BUCKET
+        sync: false
+
+      # Courriels (SMTP)
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: MAIL_STARTTLS
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_FROM_NAME
+        sync: false
+
+      # Assistant IA
+      - key: AI_PROVIDER
+        sync: false
+      - key: AI_PROVIDER_SEARCH
+        sync: false
+      - key: AI_PROVIDER_ADVICE
+        sync: false
+      - key: AI_PROVIDER_COMPARE
+        sync: false
+      - key: AI_PROVIDER_IMAGE
+        sync: false
+      - key: AI_PROVIDER_SUPPORT
+        sync: false
+      - key: AI_FALLBACK_PROVIDERS
+        sync: false
+      - key: KIMI_API_KEY
+        sync: false
+      - key: KIMI_REASONING_EFFORT
+        sync: false
+      - key: AI_DAILY_BUDGET_USD
+        sync: false
