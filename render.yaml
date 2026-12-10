@@ -14,14 +14,15 @@ services:
     runtime: python
     # Le plus proche du Cameroun parmi les régions Render
     region: frankfurt
-    # 1 cœur, 2 Go de RAM (25 $/mois)
-    plan: 1c-2g
+    # Moins d'un cœur, 512 Mo de RAM (7 $/mois). Passer à 1c-2g (25 $/mois)
+    # si la mémoire sature ou si l'API ralentit aux heures de pointe
+    plan: 0.5c-512mb
     branch: main
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    # 2 processus : les appels à l'IA et le traitement des photos ne bloquent
-    # pas le reste de l'API
-    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --workers 2
+    # Un seul processus : 512 Mo ne suffisent pas pour deux (environ 100 Mo
+    # chacun au repos, plus les pics). Avec 1c-2g, ajouter --workers 2
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/
     autoDeployTrigger: commit
     domains:

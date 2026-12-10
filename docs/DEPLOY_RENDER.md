@@ -16,7 +16,9 @@ racine du dépôt.
 2. Render lit `render.yaml` et demande les valeurs secrètes. Les reprendre de
    `backend/.env`. Garder le **même** `JWT_SECRET_KEY` qu'aujourd'hui, sinon
    tous les utilisateurs sont déconnectés.
-3. Valider. Render crée le service `nengoo-backend` (Francfort, 1 cœur, 2 Go).
+3. Valider. Render crée le service `nengoo-backend` (Francfort, 512 Mo, 7 $/mois).
+   Pour passer à 1 cœur et 2 Go (25 $/mois) : **Settings** → **Instance Type**
+   → `1c-2g`, puis ajouter `--workers 2` à la commande de démarrage.
 
 Variables facultatives à ajouter dans **Environment** si elles servent :
 `DOCUMENTS_S3_REGION`, `SMS_PROVIDER`, `SMS_SENDER_ID`, `AT_API_KEY`,
