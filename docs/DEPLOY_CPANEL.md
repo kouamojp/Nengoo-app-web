@@ -189,6 +189,13 @@ EMAIL_FROM_NAME=Nengoo
 # super_admin, admin et support qui ont un e-mail.
 SUPPORT_ALERT_EMAILS=
 
+# Paiement Mobile Money en ligne (SasPay, voir docs/PAIEMENT_SASPAY.md).
+# Sans clé : paiement à la livraison et validation manuelle des documents seulement.
+SASPAY_SECRET_KEY=
+SASPAY_ENV=sandbox
+SASPAY_WEBHOOK_SECRET=
+SASPAY_FALLBACK_EMAIL=paiements@nengoo.com
+
 # Frontend
 FRONTEND_URL=https://www.nengoo.com
 

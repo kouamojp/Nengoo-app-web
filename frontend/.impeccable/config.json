@@ -83,6 +83,42 @@
         ],
         "createdAt": "2026-12-07T21:09:40.892Z",
         "reason": "Claude: purple/violet is Nengoo's established brand palette used across the seller and admin UI, not a gradient tell"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/cart/Checkout.js"
+        ],
+        "createdAt": "2026-12-10T09:11:22.677Z",
+        "reason": "Claude: violet is Nengoo's established brand palette (flat purple-700/800/950 text and borders, no gradient), same as the earlier SellerProfile.js exception"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/pages/DocumentDetail.js"
+        ],
+        "createdAt": "2026-12-10T09:11:22.791Z",
+        "reason": "Claude: violet is Nengoo's established brand palette (flat purple-700/800/950 text and borders, no gradient), same as the earlier SellerProfile.js exception"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/payments/MobileMoneyPay.js"
+        ],
+        "createdAt": "2026-12-10T09:11:22.859Z",
+        "reason": "Claude: violet is Nengoo's established brand palette (flat purple-700/800/950 text and borders, no gradient), same as the earlier SellerProfile.js exception"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/documents/PaymentModal.js"
+        ],
+        "createdAt": "2026-12-10T09:11:22.919Z",
+        "reason": "Claude: violet is Nengoo's established brand palette (flat purple-700/800/950 text and borders, no gradient), same as the earlier SellerProfile.js exception"
       }
     ]
   }

@@ -8,6 +8,7 @@ import { translations } from '../../lib/translations';
 import Header from '../layout/Header';
 import Footer from '../layout/Footer';
 import { numberFormat } from '../../lib/numberFormat';
+import MobileMoneyPay, { useMobilePayConfig } from '../payments/MobileMoneyPay';
 
 const inputClass = 'w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500';
 
@@ -52,6 +53,9 @@ const Checkout = (props) => {
   const [error, setError] = useState('');
   // Commandes créées : écran de confirmation avec leurs numéros
   const [placedOrders, setPlacedOrders] = useState(null);
+  // Paiement Mobile Money en ligne (SasPay) : proposé seulement s'il est activé
+  const mobilePay = useMobilePayConfig();
+  const [ordersPaid, setOrdersPaid] = useState(false);
 
   const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 
@@ -65,11 +69,13 @@ const Checkout = (props) => {
 
   useEffect(() => {
     if (user) {
+      // Préremplit seulement les champs vides : le profil peut être rechargé
+      // pendant la saisie, et ne doit pas écraser ce que le client a tapé
       setFormData(prevData => ({
         ...prevData,
-        firstName: user.name || '',
-        email: user.email || '',
-        phone: user.whatsapp || ''
+        firstName: prevData.firstName || user.name || '',
+        email: prevData.email || user.email || '',
+        phone: prevData.phone || user.whatsapp || ''
       }));
     }
   }, [user]);
@@ -213,6 +219,8 @@ const Checkout = (props) => {
 
   if (placedOrders) {
     const trackUrl = (order) => `/suivi-commande?commande=${encodeURIComponent(order.id)}&tel=${encodeURIComponent(formData.phone)}`;
+    const toPay = placedOrders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+    const payOnline = placedOrders.some(order => order.paymentMethod === 'mobileMoney') && mobilePay?.enabled;
     return (
       <div className="min-h-screen bg-gray-50">
         <Header {...props} />
@@ -220,6 +228,23 @@ const Checkout = (props) => {
           <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 text-left">
             <h1 className="text-3xl font-bold text-purple-950">{t.orderPlaced}</h1>
             <p className="mt-2 text-gray-700">{t.orderPlacedText(placedOrders.length)}</p>
+            {payOnline && (
+              <section className="mt-6 p-4 sm:p-5 rounded-2xl border-2 border-purple-200" aria-labelledby="pay-now-title">
+                <h2 id="pay-now-title" className="text-xl font-bold text-purple-950">{t.payNowTitle}</h2>
+                {!ordersPaid && <p className="mt-1 mb-4 text-sm text-gray-700">{t.payNowText(formatPrice(toPay))}</p>}
+                <div className={ordersPaid ? 'mt-3' : ''}>
+                  <MobileMoneyPay
+                    amount={toPay}
+                    startPath="/orders/mobile-payment"
+                    startBody={{ orderIds: placedOrders.map(order => order.id) }}
+                    defaultPhone={formData.phone}
+                    language={language}
+                    onPaid={() => setOrdersPaid(true)}
+                  />
+                </div>
+                <p className="mt-3 text-sm text-gray-600">{ordersPaid ? t.orderPaidText : t.payLaterNote}</p>
+              </section>
+            )}
             <ul className="mt-6 divide-y divide-gray-200 border-y border-gray-200">
               {placedOrders.map(order => (
                 <li key={order.id} className="py-4 flex flex-wrap items-center justify-between gap-3">
@@ -393,10 +418,35 @@ const Checkout = (props) => {
               {/* Payment Method */}
               <div className="bg-white rounded-lg shadow-md p-6 mb-8">
                 <h3 className="text-xl font-bold mb-6 text-left">{t.paymentMethod}</h3>
-                <div className="flex items-center p-4 border rounded-lg">
-                  <span className="text-xl mr-3" aria-hidden="true">💰</span>
-                  <span className="font-medium">{t.cashOnDelivery}</span>
-                </div>
+                {mobilePay?.enabled ? (
+                  <div className="space-y-3">
+                    {[
+                      { value: 'mobileMoney', icon: '📱', label: t.mobileMoneyOnline, hint: t.mobileMoneyOnlineHint },
+                      { value: 'cashOnDelivery', icon: '💰', label: t.cashOnDelivery, hint: t.cashOnDeliveryHint },
+                    ].map(option => (
+                      <label key={option.value} className={`flex items-center p-4 border-2 rounded-lg cursor-pointer text-left ${formData.paymentMethod === option.value ? 'border-purple-600 bg-purple-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value={option.value}
+                          checked={formData.paymentMethod === option.value}
+                          onChange={handleInputChange}
+                          className="mr-3 accent-purple-700"
+                        />
+                        <span className="text-xl mr-3" aria-hidden="true">{option.icon}</span>
+                        <span>
+                          <span className="block font-medium">{option.label}</span>
+                          <span className="block text-sm text-gray-600">{option.hint}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center p-4 border rounded-lg">
+                    <span className="text-xl mr-3" aria-hidden="true">💰</span>
+                    <span className="font-medium">{t.cashOnDelivery}</span>
+                  </div>
+                )}
               </div>
 
               {error && (

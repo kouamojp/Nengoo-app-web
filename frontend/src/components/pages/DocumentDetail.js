@@ -86,6 +86,15 @@ const ActionPanel = ({ doc, user, language, onChanged }) => {
           <p className="text-sm text-gray-600">{t.quotaLeft(quota.remaining, quota.limit)}</p>
         </>
       );
+    } else if (action === 'payment_pending' && pendingPayment?.method === 'saspay') {
+      // Paiement en ligne envoyé sur le téléphone, pas encore confirmé
+      content = (
+        <div className="p-4 rounded-xl bg-purple-50 border border-purple-200">
+          <p className="font-semibold text-purple-950">{t.pushPendingTitle}</p>
+          <p className="mt-1 text-sm text-gray-700">{t.pushPendingText}</p>
+          <button type="button" onClick={() => setPaying(true)} className={`${secondary} mt-3`}>{t.payAgain}</button>
+        </div>
+      );
     } else if (action === 'payment_pending') {
       content = (
         <div className="p-4 rounded-xl bg-purple-50 border border-purple-200">
@@ -134,6 +143,12 @@ const ActionPanel = ({ doc, user, language, onChanged }) => {
           onSent={() => {
             setPaying(false);
             setMessage({ text: t.paySent, tone: 'success' });
+            onChanged();
+          }}
+          onPaid={() => {
+            // Paiement en ligne confirmé : le document est dans « Mes documents »
+            setPaying(false);
+            setMessage({ text: t.obtained, tone: 'success' });
             onChanged();
           }}
         />

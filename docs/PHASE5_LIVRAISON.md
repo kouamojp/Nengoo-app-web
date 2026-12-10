@@ -2,6 +2,8 @@
 
 État au 2 novembre 2026. Le paiement MTN MoMo / Orange Money attend le choix d'un prestataire (NotchPay, CinetPay, Campay…) ; remboursements et reçus en dépendent.
 
+Mise à jour du 10 décembre 2026 : prestataire choisi, SasPay. Le paiement en ligne des commandes et des documents est décrit dans `docs/PAIEMENT_SASPAY.md` ; remboursements et reversement aux vendeurs restent à faire.
+
 ## Frais de livraison
 
 `backend/delivery.py`. Pour chaque vendeur d'une commande livrée à domicile :

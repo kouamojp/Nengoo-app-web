@@ -630,6 +630,9 @@ class Order(BaseModel):
     handedOverBy: Optional[str] = None
     deliveryAttempts: List[dict] = []
     paymentStatus: str
+    # cashOnDelivery ou mobileMoney (payée en ligne avec SasPay : paymentStatus « paid »)
+    paymentMethod: Optional[str] = None
+    paidAt: Optional[datetime] = None
     pickupPointId: Optional[str] = None # Changed to Optional
     pickupPointName: Optional[str] = None # Added
     pickupStatus: str
@@ -3560,6 +3563,9 @@ async def delivery_quote(request: DeliveryQuoteRequest):
         entry["subtotal"] += price * max(item.quantity, 0)
     for seller_id, entry in by_seller.items():
         seller = await db.sellers.find_one({"id": seller_id}) or {}
+        # Comme à la commande : un produit vendu par un admin est livré sans frais
+        if not seller and await db.admins.find_one({"id": seller_id}):
+            seller = {"deliveryPrice": 0}
         entry["shipping"] = seller_fee(seller, entry["subtotal"], settings, settings["standardFee"],
                                        request.city, request.neighborhood, request.deliveryOption == "pickup")
     sellers = list(by_seller.values())
@@ -3976,7 +3982,10 @@ async def process_checkout(checkout_data: CheckoutRequest, background_tasks: Bac
             statusHistory=[{"status": "received", "at": datetime.utcnow(), "by": "buyer"}],
             stockReserved=True,
             deliveryCode=new_delivery_code(),
+            # Mobile Money : « pending » jusqu'à la confirmation de SasPay
+            # (routers/mobile_payments.py) ; sans paiement, elle reste payable à la livraison
             paymentStatus="pending" if checkout_data.paymentMethod != 'cashOnDelivery' else 'unpaid',
+            paymentMethod=checkout_data.paymentMethod,
             pickupPointId=checkout_data.selectedPickupPoint if checkout_data.deliveryOption == 'pickup' else None,
             pickupStatus="pending_pickup" if checkout_data.deliveryOption == 'pickup' else "not_applicable",
             orderedDate=datetime.utcnow(),
@@ -4789,6 +4798,7 @@ from routers.product_draft import router as product_draft_router
 from routers.documents import router as documents_router, ensure_indexes as ensure_document_indexes
 from routers.app_version import router as app_version_router
 from routers.media import router as media_router, ensure_indexes as ensure_media_indexes
+from routers.mobile_payments import router as mobile_payments_router, ensure_indexes as ensure_mobile_payment_indexes
 api_router.include_router(buyers_router)
 api_router.include_router(assistant_router)
 api_router.include_router(support_router)
@@ -4802,6 +4812,7 @@ api_router.include_router(product_draft_router)
 api_router.include_router(documents_router)
 api_router.include_router(app_version_router)
 api_router.include_router(media_router)
+api_router.include_router(mobile_payments_router)
 
 
 @app.on_event("startup")
@@ -4826,6 +4837,10 @@ async def create_ad_indexes():
         await ensure_media_indexes()
     except Exception as error:
         logger.warning("Index de la médiathèque non créés : %s", error)
+    try:
+        await ensure_mobile_payment_indexes()
+    except Exception as error:
+        logger.warning("Index des paiements Mobile Money non créés : %s", error)
     await seo_slugs_ready()
 
 
