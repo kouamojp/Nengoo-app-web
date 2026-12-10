@@ -10,7 +10,7 @@ import logging
 import asyncio
 import re
 from pathlib import Path
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from typing import Dict, List, Literal, Optional, Any
 import uuid
 from datetime import datetime, timedelta
@@ -3185,6 +3185,18 @@ async def list_orders(request: Request, seller_id: Optional[str] = None, buyer_i
             if not order_data.get("shippingPhone"):
                 order_data["shippingPhone"] = addr.get("phone")
 
+        # Ancien format (orderDate, total, items) : repris sous les noms actuels
+        if not order_data.get("orderedDate"):
+            order_data["orderedDate"] = order_data.get("orderDate") or order_data.get("createdAt") or datetime.utcnow()
+        if "totalAmount" not in order_data and isinstance(order_data.get("total"), (int, float)):
+            order_data["totalAmount"] = float(order_data["total"])
+        if "products" not in order_data and isinstance(order_data.get("items"), list):
+            order_data["products"] = [
+                {"productId": i.get("productId") or i.get("id") or "", "name": i.get("name") or i.get("productName") or "",
+                 "quantity": i.get("quantity") or 1, "price": i.get("price") or 0,
+                 **({"image": i["image"]} if i.get("image") else {}), **({"images": i["images"]} if i.get("images") else {})}
+                for i in order_data["items"] if isinstance(i, dict)]
+
         # Ensure required fields exist with defaults
         if "products" not in order_data:
             order_data["products"] = []
@@ -3192,10 +3204,15 @@ async def list_orders(request: Request, seller_id: Optional[str] = None, buyer_i
             order_data["totalAmount"] = 0.0
         if "pickupStatus" not in order_data:
             order_data["pickupStatus"] = "pending"
+        if not order_data.get("paymentStatus"):
+            order_data["paymentStatus"] = "unpaid"
         order_data["status"] = normalize_status(order_data.get("status"))
 
         # Ensure products have both image and images fields
-        for product in order_data.get("products", []):
+        products = order_data.get("products")
+        for product in products if isinstance(products, list) else []:
+            if not isinstance(product, dict):
+                continue
             # If has images but no image, set image to first element
             if "images" in product and "image" not in product:
                 product["image"] = product["images"][0] if product["images"] else None
@@ -3210,7 +3227,12 @@ async def list_orders(request: Request, seller_id: Optional[str] = None, buyer_i
         # Le code de retrait prouve la remise : le vendeur le reçoit du client, il ne le voit jamais
         if seller_id and not buyer_id and not staff:
             order_data["deliveryCode"] = None
-        enriched_orders.append(Order(**order_data))
+        try:
+            enriched_orders.append(Order(**order_data))
+        except ValidationError as error:
+            # Une commande mal formée ne doit pas vider toute la liste
+            logger.warning("Commande %s ignorée dans la liste (format invalide) : %s",
+                           order_data.get("id"), error.errors()[:3])
 
     return enriched_orders
 
