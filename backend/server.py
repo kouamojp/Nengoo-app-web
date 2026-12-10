@@ -106,6 +106,8 @@ async def duplicate_key_handler(_request, error):
 origins = [
     "https://www.nengoo.com",
     "https://nengoo.com",
+    # Pages servies par le backend lui-même qui appellent l'API
+    "https://backend.nengoo.com",
     # Capacitor mobile app origins
     "capacitor://localhost",
     "https://localhost",
