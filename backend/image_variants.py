@@ -109,13 +109,31 @@ async def refresh_product_variants(db, product_id: str) -> None:
     except ImportError:
         logger.warning("Pillow absent : pas de versions réduites des photos")
         return
-    product = await db.products.find_one({"id": product_id}, {"images": 1, "thumbnails": 1, "previews": 1})
+    product = await db.products.find_one({"id": product_id}, {"images": 1, "thumbnails": 1, "previews": 1, "sellerId": 1})
     if not product:
         return
-    images = [u for u in product.get("images") or []]
-    old = dict(zip(product.get("images") or [], zip(product.get("thumbnails") or [], product.get("previews") or [])))
+    original_images = [u for u in product.get("images") or []]
+    old = dict(zip(original_images, zip(product.get("thumbnails") or [], product.get("previews") or [])))
     known = {url: {"thumbnails": t, "previews": p} for url, (t, p) in old.items() if t and p}
     s3 = s3_client(settings)
+
+    # Photos hébergées chez le vendeur : copiées sur S3 (external_images.py) ;
+    # en cas d'échec, l'adresse d'origine reste
+    from external_images import ExternalImageError, import_external, is_external, media_doc
+    images, copies = [], []
+    for url in original_images:
+        if is_external(url, settings["S3_BUCKET_NAME"]):
+            try:
+                copy = await run_in_threadpool(import_external, s3, settings, url)
+                images.append(copy["url"])
+                copies.append(copy)
+                continue
+            except ExternalImageError as exc:
+                logger.warning("Photo externe non rapatriée (%s) : %s", url, exc)
+            except Exception as exc:
+                logger.warning("Photo externe non rapatriée (%s) : %r", url, exc)
+        images.append(url)
+
     for url in images:
         if url and url not in known:
             try:
@@ -125,7 +143,12 @@ async def refresh_product_variants(db, product_id: str) -> None:
             except Exception as exc:  # photo illisible ou absente : on garde l'originale
                 logger.warning("Versions réduites impossibles pour %s : %s", url, exc)
     # Le produit a pu changer pendant le traitement : on n'écrit que si les photos sont les mêmes
-    await db.products.update_one({"id": product_id, "images": images}, {"$set": aligned_variants(images, known)})
+    result = await db.products.update_one({"id": product_id, "images": original_images},
+                                          {"$set": {"images": images, **aligned_variants(images, known)}})
+    # Copies rapatriées : dans la médiathèque du vendeur (si le produit a bien été mis à jour)
+    for copy in copies if result.matched_count else []:
+        doc = media_doc(copy, product.get("sellerId"), known.get(copy["url"], {}).get("thumbnails", ""))
+        await db.media.update_one({"url": doc["url"]}, {"$setOnInsert": doc}, upsert=True)
 
 
 # --- Carrousel de l'accueil -------------------------------------------------
