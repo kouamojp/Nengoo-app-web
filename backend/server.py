@@ -77,6 +77,8 @@ from catalog_rules import CITIES, normalize_city, product_issues, whatsapp_digit
 from geocode import geocode, suggest as geocode_suggest, SuggestUnavailable
 from og_image import og_image_for
 import seo_pages
+import prerender
+from fastapi.encoders import jsonable_encoder
 import merchant_feed
 import html as html_lib
 from promo import PromoError, compute_discounts as compute_promo_discounts, describe as promo_describe,     lines_by_seller as promo_lines_by_seller
@@ -1990,6 +1992,11 @@ async def seo_page(path: str = Query(..., max_length=500)):
     ancien slug, nom avec accents), ou 404."""
     await seo_slugs_ready()
     parts = [p for p in path.split("?")[0].split("/") if p]
+    # Accueil et catalogue complet : HTML pré-rendu seulement (prerender.py)
+    if not parts:
+        return await _home_prerender()
+    if parts == ["catalog"]:
+        return await _catalog_prerender(None)
     if len(parts) != 2:
         return seo_pages.NOT_FOUND
     kind, segment = parts
@@ -2016,6 +2023,17 @@ async def seo_page(path: str = Query(..., max_length=500)):
             og = None
         if og:
             result["image"] = og["url"]
+        # Fiche déjà remplie, et les données de départ de la page React
+        public_product = jsonable_encoder(Product(**(await with_seller_details([product]))[0]))
+        public_seller = (jsonable_encoder(Seller(**migrate_seller_data(dict(seller))).dict(exclude=SELLER_HIDDEN_FROM_PUBLIC))
+                         if seller else None)
+        category_list = await _public_categories()
+        cat_by_id = {c.get("id"): c for c in category_list}
+        own = cat_by_id.get(product.get("category"))
+        result["body"] = prerender.product_page(public_product, public_seller, own,
+                                                cat_by_id.get((own or {}).get("parentId")), generate_slug)
+        result["preload"] = {"kind": "product", "path": f"/product/{segment}", "product": public_product,
+                             "seller": public_seller, "categories": category_list}
         return result
 
     if kind == "seller":
@@ -2046,9 +2064,68 @@ async def seo_page(path: str = Query(..., max_length=500)):
             {"status": "approved", "category": {"$in": list(_family_ids(categories, category["id"]))}},
             {"_id": 0, "id": 1, "slug": 1, "name": 1, "price": 1, "promoPrice": 1},
         ).sort("updatedAt", -1).to_list(None)
-        return seo_pages.category_page(category, parent, children, products, SITE_URL, generate_slug)
+        result = seo_pages.category_page(category, parent, children, products, SITE_URL, generate_slug)
+        result.update(await _catalog_prerender(category, head=False))
+        return result
 
     return seo_pages.NOT_FOUND
+
+
+# Pages pré-remplies (prerender.py) : mêmes données que celles que le site
+# demande à l'API au chargement, renvoyées aussi telles quelles (preload) pour
+# que React démarre avec (frontend/src/lib/pagePreload.js)
+PRERENDER_PAGE_SIZE = 24  # PRODUCT_PAGE_SIZE de src/lib/useProductPages.js
+
+
+async def _public_categories() -> list:
+    return [jsonable_encoder(CategoryWithCount(**c)) for c in await list_categories(hideEmpty=False)]
+
+
+async def _public_products(category: Optional[str], sort: str, seed: Optional[int] = None):
+    """Première page de GET /products, comme la demande le site."""
+    response = Response()
+    items = await get_products(
+        response, search=None, seller_id=None, category=category, status_filter="approved",
+        limit=PRERENDER_PAGE_SIZE, skip=0, sort=sort, min_price=None, max_price=None, track=False,
+        seed=seed, near_lat=None, near_lng=None)
+    total = int(response.headers.get("X-Total-Count") or len(items))
+    return jsonable_encoder(items), total
+
+
+async def _home_prerender() -> dict:
+    settings = jsonable_encoder(await get_homepage_settings(BackgroundTasks()))
+    categories = await _public_categories()
+    seed = product_listing.new_seed()
+    products, total = await _public_products(None, "random", seed)
+    body = prerender.home_page(settings, categories, products, total > len(products), generate_slug)
+    return {"status": 200, "body": body,
+            "preload": {"kind": "home", "path": "/", "seed": seed, "home": settings, "categories": categories,
+                        "products": products, "total": total}}
+
+
+async def _catalog_prerender(category: Optional[dict], head: bool = True) -> dict:
+    """Catalogue complet (category=None) ou d'une catégorie, tri « Plus récents »."""
+    categories = await _public_categories()
+    counts = await get_product_category_counts(status_filter="approved")
+    max_price = (await get_max_product_price()).maxPrice
+    products, total = await _public_products(category["id"] if category else None, "recent")
+    body = prerender.catalog_page(categories, counts, category, products, total, max_price, generate_slug,
+                                  total > len(products))
+    path = f"/catalog/{generate_slug(category['name'])}" if category else "/catalog"
+    result = {"body": body,
+              "preload": {"kind": "catalog", "path": path, "categoryId": (category or {}).get("id"),
+                          "categories": categories, "counts": counts, "maxPrice": max_price,
+                          "products": products, "total": total}}
+    if head:
+        result.update({
+            "status": 200,
+            "title": "Catalogue — Nengoo Marketplace Cameroun",
+            "description": ("Parcourez des milliers de produits locaux et internationaux sur Nengoo, "
+                            "votre marketplace camerounaise. Livraison au Cameroun."),
+            "canonical": f"{SITE_URL}/catalog",
+            "jsonLd": [],
+        })
+    return result
 
 
 @api_router.get("/og/product/{product_id}", response_class=HTMLResponse)

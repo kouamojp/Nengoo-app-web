@@ -1,5 +1,6 @@
 <?php
-// Fiches produit, boutiques et catégories (/product/…, /seller/…, /catalog/…) :
+// Fiches produit, boutiques, catalogue et catégories (/product/…, /seller/…,
+// /catalog, /catalog/…) :
 // index.html avec le contenu de la page déjà dedans.
 //
 // Le site est une application React : sans ce relais, le HTML reçu est vide
@@ -56,15 +57,42 @@ function nengoo_fetch_page($url)
     return (is_array($data) && isset($data['status'])) ? $data : null;
 }
 
+// Fin de la réponse envoyée au visiteur avant la suite du script (LiteSpeed, PHP-FPM)
+function nengoo_can_finish_request()
+{
+    return function_exists('litespeed_finish_request') || function_exists('fastcgi_finish_request');
+}
+
+function nengoo_finish_request()
+{
+    if (function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();
+    } elseif (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    }
+}
+
 $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . '/nengoo-page-' . md5($path) . '.json';
 $cached = @file_get_contents($cacheFile);
 $cachedData = $cached !== false ? json_decode($cached, true) : null;
 $fresh = is_array($cachedData) && @filemtime($cacheFile) > time() - $ttl;
 
+$source = $backend . '/api/seo/page?path=' . rawurlencode($path);
 if ($fresh) {
     $data = $cachedData;
+} elseif (is_array($cachedData) && nengoo_can_finish_request()) {
+    // Version expirée servie tout de suite, remplacée une fois la page envoyée :
+    // le visiteur n'attend pas le backend
+    $data = $cachedData;
+    register_shutdown_function(function () use ($source, $cacheFile) {
+        nengoo_finish_request();
+        $fresh = nengoo_fetch_page($source);
+        if ($fresh !== null) {
+            @file_put_contents($cacheFile, json_encode($fresh), LOCK_EX);
+        }
+    });
 } else {
-    $data = nengoo_fetch_page($backend . '/api/seo/page?path=' . rawurlencode($path));
+    $data = nengoo_fetch_page($source);
     if ($data !== null) {
         @file_put_contents($cacheFile, json_encode($data), LOCK_EX);
     } elseif (is_array($cachedData)) {
@@ -98,6 +126,12 @@ $strip = [
     '#<meta\s+name="description"[^>]*>#i',
     '#<meta\s+property="(og|twitter):[^"]*"[^>]*>#i',
 ];
+
+// /catalog existe toujours : un 404 viendrait d'un backend pas encore à jour
+if ((int) $data['status'] === 404 && $path === '/catalog') {
+    echo $html;
+    exit;
+}
 
 if ((int) $data['status'] === 404) {
     // Adresse inconnue : l'application affiche sa page « introuvable »
@@ -163,8 +197,18 @@ if (!$count) {
     exit;
 }
 
-// Contenu de la page dans #root, remplacé par l'application une fois chargée
-$body = str_replace(['\\', '$'], ['\\\\', '\\$'], (string) ($data['body'] ?? ''));
-$out = preg_replace('#<div id="root">\s*</div>#i', '<div id="root">' . $body . '</div>', $out, 1);
+// Contenu de la page dans #root, remplacé par l'application une fois chargée.
+// Accueil, catalogue et fiches produit : aussi les données qui ont servi à le
+// produire (window.__nengooPage, lu par src/lib/pagePreload.js), pour que
+// l'application démarre avec, sans écran de chargement
+$root = '<div id="root">' . (string) ($data['body'] ?? '') . '</div>';
+if (!empty($data['preload']) && is_array($data['preload'])) {
+    $json = json_encode($data['preload'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    if ($json !== false) {
+        $root .= '<script>window.__nengooPage=' . $json . ';</script>';
+    }
+}
+$root = str_replace(['\\', '$'], ['\\\\', '\\$'], $root);
+$out = preg_replace('#<div id="root">\s*</div>#i', $root, $out, 1);
 
 echo $out;

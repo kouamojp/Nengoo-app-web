@@ -20,6 +20,7 @@ import { isAvailable } from '../../lib/productRules';
 import { afterHero, heroDone } from '../../lib/heroGate';
 import { categoryUrl } from '../../lib/slug';
 import useProductPages, { PRODUCT_PAGE_SIZE } from '../../lib/useProductPages';
+import { pagePreload } from '../../lib/pagePreload';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 
@@ -31,16 +32,21 @@ const Homepage = (props) => {
   const { language, addToCart } = props;
   const t = translations[language];
 
-  const [categories, setCategories] = useState([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  // Page arrivée déjà remplie (lib/pagePreload.js) : mêmes données, pas de chargement
+  const [preload] = useState(() => pagePreload('home'));
+  // Réglages du carrousel déjà dans le HTML (public/home.php) : l'image s'affiche au premier rendu
+  const [initialHome] = useState(() => preload?.home || window.__nengooHomeData || null);
+  const [categories, setCategories] = useState(() => preload?.categories || []);
+  const [categoriesLoading, setCategoriesLoading] = useState(!preload);
   const [email, setEmail] = useState('');
   const [newsletterFeedback, setNewsletterFeedback] = useState({ message: '', isError: false });
-  const [heroImages, setHeroImages] = useState([]);
-  const [heroLinks, setHeroLinks] = useState([]);
-  const [heroSources, setHeroSources] = useState([]);
-  const [heroLoaded, setHeroLoaded] = useState(false);
+  const [heroImages, setHeroImages] = useState(() => initialHome?.heroImages || []);
+  const [heroLinks, setHeroLinks] = useState(() => initialHome?.heroLinks || []);
+  const [heroSources, setHeroSources] = useState(() => initialHome?.heroSources || []);
+  const [heroLoaded, setHeroLoaded] = useState(Boolean(initialHome));
   const [heroReady, setHeroReady] = useState(false);
-  const [seed] = useState(() => Math.floor(Math.random() * RANDOM_ORDERS));
+  // Même ordre aléatoire que la première page déjà affichée
+  const [seed] = useState(() => (Number.isInteger(preload?.seed) ? preload.seed : Math.floor(Math.random() * RANDOM_ORDERS)));
 
   // Icônes des catégories
   const categoryIcons = {
@@ -131,6 +137,7 @@ const Homepage = (props) => {
   }, []);
 
   useEffect(() => {
+    if (preload) return; // déjà dans la page
     const fetchCategories = async () => {
       try {
         setCategoriesLoading(true);
@@ -152,7 +159,7 @@ const Homepage = (props) => {
     };
 
     fetchCategories();
-  }, []);
+  }, [preload]);
 
   // Les produits attendent la première image du carrousel (voir heroGate)
   useEffect(() => {
@@ -169,7 +176,9 @@ const Homepage = (props) => {
     loadMore,
     sentinelRef,
   } = useProductPages(API_BASE_URL, { status: 'approved', sort: 'random', seed }, {
-    enabled: heroReady,
+    // Première page déjà dans la page : rien à attendre
+    enabled: heroReady || Boolean(preload),
+    initial: preload ? { products: preload.products, total: preload.total } : null,
     resetOn: language,
     pageSize: PRODUCT_PAGE_SIZE,
     adapt: (p) => ({

@@ -20,6 +20,7 @@ import { trackViewItem } from '../../lib/analytics';
 import { isAvailable, isListing, isMeal, isProperty, isRental, isWhatsappOnly, priceSuffix } from '../../lib/productRules';
 import RentalRequestFields, { rentalEstimate } from '../product/RentalRequestFields';
 import { categoryUrl, sellerUrl } from '../../lib/slug';
+import { pagePreload } from '../../lib/pagePreload';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 const SITE_URL = 'https://www.nengoo.com';
@@ -80,19 +81,30 @@ const adaptProduct = (p, language) => ({
   rating: p.rating || 0,
 });
 
+// Catégorie du produit et sa catégorie principale, dans la liste de l'API
+const findCategories = (list, categoryId) => {
+  const found = (list || []).find(cat => cat.id === categoryId) || null;
+  return { category: found, parent: found?.parentId ? list.find(cat => cat.id === found.parentId) || null : null };
+};
+
 const ProductDetail = (props) => {
   const { language, addToCart, user } = props;
   const { idOrSlug } = useParams();
   const navigate = useNavigate();
+  // Fiche arrivée déjà remplie (lib/pagePreload.js) : mêmes données, pas de chargement
+  const [initial] = useState(() => {
+    const preload = pagePreload('product');
+    return preload ? { preload, ...findCategories(preload.categories, preload.product?.category) } : null;
+  });
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [product, setProduct] = useState(null);
+  const [product, setProduct] = useState(() => (initial ? adaptProduct(initial.preload.product, language) : null));
   const [relatedProducts, setRelatedProducts] = useState([]);
-  const [category, setCategory] = useState(null);
+  const [category, setCategory] = useState(() => initial?.category || null);
   // Catégorie principale quand le produit est rangé dans une sous-catégorie
-  const [parentCategory, setParentCategory] = useState(null);
-  const [seller, setSeller] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [parentCategory, setParentCategory] = useState(() => initial?.parent || null);
+  const [seller, setSeller] = useState(() => initial?.preload.seller || null);
+  const [loading, setLoading] = useState(!initial);
   const [showSendMessageModal, setShowSendMessageModal] = useState(false);
   const [showShopAbout, setShowShopAbout] = useState(false);
   // Location (bien, véhicule) : dates et voyageurs repris dans le message WhatsApp
@@ -140,16 +152,21 @@ const ProductDetail = (props) => {
 
   const fetchProductData = async () => {
     try {
-      setLoading(true);
-
-      // Fetch product details
-      const productResponse = await fetch(`${API_BASE_URL}/products/${idOrSlug}`);
-      if (!productResponse.ok) {
-        if (productResponse.status === 404) setProduct(null);
-        else throw new Error(`HTTP error! status: ${productResponse.status}`);
-        return;
+      // Fiche, boutique et catégories déjà dans la page d'arrivée : seuls les
+      // avis et les produits similaires restent à charger
+      const preloaded = pagePreload('product');
+      let productData = preloaded?.product;
+      if (!productData) {
+        setLoading(true);
+        // Fetch product details
+        const productResponse = await fetch(`${API_BASE_URL}/products/${idOrSlug}`);
+        if (!productResponse.ok) {
+          if (productResponse.status === 404) setProduct(null);
+          else throw new Error(`HTTP error! status: ${productResponse.status}`);
+          return;
+        }
+        productData = await productResponse.json();
       }
-      const productData = await productResponse.json();
       // Ancien slug ou id : on passe à l'adresse actuelle du produit
       if (productData.slug && productData.slug !== idOrSlug) {
         navigate(`/product/${productData.slug}`, { replace: true });
@@ -161,27 +178,38 @@ const ProductDetail = (props) => {
       // Fetch related info
       if (productData.category) {
         fetchRelatedProducts(productData.category, productData.id);
-        fetchCategory(productData.category);
-      }
-      if (productData.sellerId) fetchSeller(productData.sellerId);
-
-      // Fetch reviews
-      const reviewsResponse = await fetch(`${API_BASE_URL}/products/${idOrSlug}/reviews`);
-      if (reviewsResponse.ok) {
-        const reviewsData = await reviewsResponse.json();
-        setReviews(reviewsData);
-      }
-
-      // Check if user can review
-      if (user && user.type === 'buyer') {
-        const canReviewResponse = await fetch(`${API_BASE_URL}/products/${idOrSlug}/can-review`, {
-          headers: { 'X-Buyer-Id': user.id }
-        });
-        if (canReviewResponse.ok) {
-          const canReviewData = await canReviewResponse.json();
-          setCanReview(canReviewData.canReview);
-          setHasAlreadyReviewed(canReviewData.hasAlreadyReviewed);
+        if (preloaded) {
+          const found = findCategories(preloaded.categories, productData.category);
+          setCategory(found.category);
+          setParentCategory(found.parent);
+        } else {
+          fetchCategory(productData.category);
         }
+      }
+      if (preloaded?.seller) setSeller(preloaded.seller);
+      else if (productData.sellerId) fetchSeller(productData.sellerId);
+
+      // Avis : un échec (réseau coupé…) ne doit pas cacher une fiche déjà affichée
+      try {
+        const reviewsResponse = await fetch(`${API_BASE_URL}/products/${idOrSlug}/reviews`);
+        if (reviewsResponse.ok) {
+          const reviewsData = await reviewsResponse.json();
+          setReviews(reviewsData);
+        }
+
+        // Check if user can review
+        if (user && user.type === 'buyer') {
+          const canReviewResponse = await fetch(`${API_BASE_URL}/products/${idOrSlug}/can-review`, {
+            headers: { 'X-Buyer-Id': user.id }
+          });
+          if (canReviewResponse.ok) {
+            const canReviewData = await canReviewResponse.json();
+            setCanReview(canReviewData.canReview);
+            setHasAlreadyReviewed(canReviewData.hasAlreadyReviewed);
+          }
+        }
+      } catch (error) {
+        console.error("❌ [ProductDetail] Erreur chargement des avis:", error);
       }
 
     } catch (error) {
@@ -222,9 +250,9 @@ const ProductDetail = (props) => {
         const response = await fetch(`${API_BASE_URL}/categories`);
         if (!response.ok) return;
         const data = await response.json();
-        const found = data.find(cat => cat.id === categoryId) || null;
-        setCategory(found);
-        setParentCategory(found?.parentId ? data.find(cat => cat.id === found.parentId) || null : null);
+        const found = findCategories(data, categoryId);
+        setCategory(found.category);
+        setParentCategory(found.parent);
       } catch (error) {
         console.error("❌ [ProductDetail] Erreur récupération catégorie:", error);
       }

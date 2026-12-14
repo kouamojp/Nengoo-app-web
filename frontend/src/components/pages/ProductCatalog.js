@@ -17,6 +17,7 @@ import { categoryUrl, slugify } from '../../lib/slug';
 import { formatDistance, locatedPickupPoints, sellerDistanceKm } from '../../lib/pickupDistance';
 import useProductPages from '../../lib/useProductPages';
 import PickupSortPicker from '../catalog/PickupSortPicker';
+import { pagePreload } from '../../lib/pagePreload';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
 
@@ -25,6 +26,9 @@ const formatPrice = (price) => numberFormat('fr-FR', {
   currency: 'XAF',
   minimumFractionDigits: 0,
 }).format(price);
+
+// Prix maximum du curseur : arrondi au millier supérieur
+const roundedMaxPrice = (value) => (typeof value === 'number' && value > 0 ? Math.ceil(value / 1000) * 1000 : null);
 
 // Point de retrait choisi pour le tri « Près d'un point de retrait », gardé d'une visite à l'autre
 const PICKUP_SORT_KEY = 'nengoo-catalog-pickup';
@@ -36,13 +40,15 @@ const ProductCatalog = (props) => {
   const { language, addToCart } = props;
   const { category } = useParams();
   const navigate = useNavigate();
-  const [categories, setCategories] = useState([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  // Page arrivée déjà remplie (lib/pagePreload.js) : mêmes données, pas de chargement
+  const [preload] = useState(() => pagePreload('catalog'));
+  const [categories, setCategories] = useState(() => preload?.categories || []);
+  const [categoriesLoading, setCategoriesLoading] = useState(!preload);
   // Nombre de produits par id de catégorie (filtres), calculé par le serveur
-  const [countByCategory, setCountByCategory] = useState({});
+  const [countByCategory, setCountByCategory] = useState(() => preload?.counts || {});
   const [sortBy, setSortBy] = useState('recent');
-  const [maxAllowedPrice, setMaxAllowedPrice] = useState(2000000); // Default max price
-  const [maxPrice, setMaxPrice] = useState(2000000);
+  const [maxAllowedPrice, setMaxAllowedPrice] = useState(() => roundedMaxPrice(preload?.maxPrice) || 2000000); // Default max price
+  const [maxPrice, setMaxPrice] = useState(() => roundedMaxPrice(preload?.maxPrice) || 2000000);
   const productListRef = useRef(null);
   // Tri par point de retrait : points chargés au premier choix de ce tri
   const [pickupPoints, setPickupPoints] = useState(null);
@@ -59,6 +65,7 @@ const ProductCatalog = (props) => {
   }, [selectedCategory]);
 
   useEffect(() => {
+    if (preload) return; // déjà dans la page
     const fetchMaxPrice = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/products/max-price`);
@@ -69,8 +76,8 @@ const ProductCatalog = (props) => {
 
         const data = await response.json();
 
-        if (data && typeof data.maxPrice === 'number' && data.maxPrice > 0) {
-          const fetchedMaxPrice = Math.ceil(data.maxPrice / 1000) * 1000;
+        const fetchedMaxPrice = roundedMaxPrice(data?.maxPrice);
+        if (fetchedMaxPrice) {
           setMaxAllowedPrice(fetchedMaxPrice);
           setMaxPrice(fetchedMaxPrice);
         }
@@ -79,9 +86,10 @@ const ProductCatalog = (props) => {
       }
     };
     fetchMaxPrice();
-  }, []);
+  }, [preload]);
 
   useEffect(() => {
+    if (preload) return;
     const fetchCategories = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/categories`);
@@ -101,14 +109,15 @@ const ProductCatalog = (props) => {
     };
 
     fetchCategories();
-  }, []);
+  }, [preload]);
 
   useEffect(() => {
+    if (preload) return;
     fetch(`${API_BASE_URL}/products/category-counts?status=approved`)
       .then(r => (r.ok ? r.json() : {}))
       .catch(() => ({}))
       .then(data => setCountByCategory(data && typeof data === 'object' ? data : {}));
-  }, []);
+  }, [preload]);
 
   // Le curseur de prix bouge vite : on attend qu'il s'arrête pour recharger
   const [priceQuery, setPriceQuery] = useState(maxPrice);
@@ -199,6 +208,9 @@ const ProductCatalog = (props) => {
     // Lien vers une catégorie : on attend son id avant de charger
     enabled: selectedCategory === 'all' || !categoriesLoading,
     resetOn: language,
+    // Première page déjà dans la page, pour la catégorie de l'adresse et le tri par défaut
+    initial: preload && (preload.categoryId || undefined) === selectedCategoryId
+      ? { products: preload.products, total: preload.total } : null,
     adapt: (p) => ({
       ...p,
       name: { [language]: p.name }, // Adapt name to be an object

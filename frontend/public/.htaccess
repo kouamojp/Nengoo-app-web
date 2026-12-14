@@ -18,9 +18,11 @@ RewriteRule ^merchant-feed\.xml$ og-proxy.php?type=merchant [L]
 # Les sections de l'espace vendeur (/seller/orders…) restent l'application seule.
 RewriteCond %{REQUEST_URI} !^/seller/(products|media|orders|analytics|profile|messages|support|promos)/?$ [NC]
 RewriteRule ^(product|seller|catalog)/[^/]+/?$ page.php [L]
+# Catalogue complet : même relais (produits déjà dans le HTML)
+RewriteRule ^catalog/?$ page.php [L]
 
-# Accueil : index.html avec les réglages du carrousel intégrés (home.php),
-# pour que la première image se charge dès la lecture du HTML
+# Accueil : index.html avec les réglages du carrousel et la page déjà
+# remplie (home.php), pour un premier affichage sans attendre le script
 RewriteRule ^$ home.php [L]
 
 # Application React (SPA) : tout ce qui n'est pas un fichier réel → index.html

@@ -24,16 +24,23 @@ export const productPageQuery = (params, skip, limit) => {
  * `adapt` transforme chaque produit reçu (format attendu par les cartes).
  * `enabled` à false met le chargement en attente (catégories pas encore là…).
  * `resetOn` : autre valeur qui relance le chargement (langue d'affichage…).
+ * `initial` : première page déjà connue ({ products, total }, réponse brute de
+ * l'API, lib/pagePreload.js) pour les paramètres du premier affichage : pas
+ * de chargement tant que ces paramètres ne changent pas.
  */
-export default function useProductPages(apiBaseUrl, params, { adapt, enabled = true, pageSize = PRODUCT_PAGE_SIZE, resetOn = '' } = {}) {
+export default function useProductPages(apiBaseUrl, params, { adapt, enabled = true, pageSize = PRODUCT_PAGE_SIZE, resetOn = '', initial = null } = {}) {
   const query = JSON.stringify(params);
   const key = `${query}|${resetOn}`;
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Première page fournie : valable pour la clé du premier affichage seulement
+  const initialRef = useRef(initial && Array.isArray(initial.products) ? { key, ...initial } : null);
+  const seeded = initialRef.current;
+  const [items, setItems] = useState(() => (seeded
+    ? (adapt ? seeded.products.map(adapt) : seeded.products) : []));
+  const [total, setTotal] = useState(seeded && Number.isFinite(seeded.total) ? seeded.total : null);
+  const [loading, setLoading] = useState(!seeded);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(Boolean(seeded && seeded.products.length === pageSize));
   const [attempt, setAttempt] = useState(0);
 
   // Requête en cours : une réponse d'une ancienne recherche est ignorée
@@ -57,6 +64,12 @@ export default function useProductPages(apiBaseUrl, params, { adapt, enabled = t
   // Première page à chaque changement de filtres
   useEffect(() => {
     if (!enabled) return undefined;
+    if (initialRef.current && initialRef.current.key === key && attempt === 0) {
+      // Première page déjà affichée : la suivante partira de là
+      current.current = { key, query, skip: initialRef.current.products.length, busy: false };
+      return undefined;
+    }
+    initialRef.current = null;
     const state = { key, query, skip: 0, busy: true };
     current.current = state;
     setItems([]);
