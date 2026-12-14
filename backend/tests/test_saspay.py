@@ -304,8 +304,10 @@ def test_webhook_needs_a_valid_signature_and_rechecks_with_saspay(env):
 
 
 @needs_db
-def test_without_api_key_online_payment_is_off(env, monkeypatch):
-    monkeypatch.delenv("SASPAY_SECRET_KEY")
+@pytest.mark.parametrize("missing", ["SASPAY_SECRET_KEY", "SASPAY_WEBHOOK_SECRET"])
+def test_without_config_online_payment_is_off(env, monkeypatch, missing):
+    # Variable absente ou vide : MTN et Orange Money ne sont pas proposés
+    monkeypatch.setenv(missing, "  ")
 
     async def scenario(mp, db, fake):
         assert (await mp.mobile_payment_config())["enabled"] is False

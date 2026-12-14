@@ -15,9 +15,9 @@ Le résultat arrive par le webhook SasPay. En attendant, l'écran interroge Neng
 
 | Variable | Rôle |
 | --- | --- |
-| `SASPAY_SECRET_KEY` | Clé secrète `sk_test_…` ou `sk_live_…` (app.saspay.me → Développeur). Absente : paiement en ligne désactivé partout. |
+| `SASPAY_SECRET_KEY` | Clé secrète `sk_test_…` ou `sk_live_…` (app.saspay.me → Développeur). Absente : paiement en ligne désactivé partout (MTN et Orange Money masqués). |
 | `SASPAY_ENV` | `sandbox` (par défaut) ou `live`. **C'est l'adresse de l'API qui décide de l'environnement, pas le préfixe de la clé** : une clé de test sur l'API live déplace du vrai argent. |
-| `SASPAY_WEBHOOK_SECRET` | Secret de signature du webhook, affiché une seule fois à sa création. Sans lui, tous les webhooks sont refusés (403) ; les paiements aboutissent quand même grâce à la vérification de l'écran, mais seulement si le client reste sur la page. |
+| `SASPAY_WEBHOOK_SECRET` | Secret de signature du webhook, affiché une seule fois à sa création. Obligatoire, comme la clé : absent, le paiement en ligne est désactivé partout (MTN et Orange Money masqués), car un paiement confirmé après que le client a quitté la page ne serait jamais enregistré. |
 | `SASPAY_FALLBACK_EMAIL` | E-mail transmis à SasPay pour un client qui n'en a pas (SasPay l'exige). Par défaut `paiements@nengoo.com`. |
 
 La clé API doit avoir le droit `PAYIN` (ou `BOTH`).

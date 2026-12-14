@@ -12,8 +12,9 @@ Variables d'environnement :
   SASPAY_FALLBACK_EMAIL  e-mail envoyé à SasPay pour un client qui n'en a pas
                          (SasPay l'exige) ; par défaut paiements@nengoo.com
 
-Sans clé, le paiement en ligne est désactivé : les écrans gardent le paiement
-à la livraison et la validation manuelle des documents.
+Sans clé secrète ou sans secret du webhook, le paiement en ligne est
+désactivé : MTN MoMo et Orange Money ne sont pas proposés, les écrans gardent
+le paiement à la livraison et la validation manuelle des documents.
 """
 import asyncio
 import hashlib
@@ -52,8 +53,14 @@ class SasPayError(Exception):
         self.status = status
 
 
+REQUIRED_ENV = ("SASPAY_SECRET_KEY", "SASPAY_WEBHOOK_SECRET")
+
+
 def enabled() -> bool:
-    return bool(os.getenv("SASPAY_SECRET_KEY", "").strip())
+    """Paiement en ligne proposé seulement si SasPay est entièrement configuré :
+    sans secret du webhook, un paiement confirmé après que le client a quitté
+    la page ne serait jamais enregistré."""
+    return all(os.getenv(name, "").strip() for name in REQUIRED_ENV)
 
 
 def environment() -> str:
