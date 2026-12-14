@@ -18,6 +18,7 @@ from typing import Annotated, Dict, List
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 
 from routers.ads import BOT_UA
+from routers.seller_stats import record_view
 from server import Product, db, whatsapp_only, with_seller_details
 
 router = APIRouter(tags=["highlights"])
@@ -128,7 +129,9 @@ async def get_highlights(response: Response, limit: Annotated[int, Query(ge=1, l
 async def count_product_view(product_id: str, request: Request):
     """Visite d'une fiche sur le site (une par fiche et par session, côté site)."""
     if not BOT_UA.search(request.headers.get("user-agent", "")):
-        result = await db.products.update_one({"id": product_id}, {"$inc": {"views": 1}})
-        if not result.matched_count:
+        product = await db.products.find_one_and_update(
+            {"id": product_id}, {"$inc": {"views": 1}}, projection={"sellerId": 1})
+        if not product:
             raise HTTPException(status_code=404, detail="Produit introuvable.")
+        await record_view(product_id, product.get("sellerId"))  # statistiques du vendeur, par jour
     return Response(status_code=status.HTTP_204_NO_CONTENT)

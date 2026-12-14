@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import SellerHeader from './SellerHeader';
+import SellerProductStats from './SellerProductStats';
 import { numberFormat } from '../../lib/numberFormat';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8001/api';
@@ -78,8 +79,59 @@ const RevenueChart = ({ data }) => {
   );
 };
 
-const SellerAnalytics = (props) => {
-  const { user } = props;
+const TABS = [
+  { id: 'products', label: 'Produits' },
+  { id: 'sales', label: 'Ventes' },
+];
+
+/** Onglets « Produits » (visites, contacts… par produit) et « Ventes » (revenus). */
+const SellerAnalytics = ({ user }) => {
+  const [tab, setTab] = useState('products');
+
+  const onKeyDown = (event) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    const next = TABS[(TABS.findIndex(t => t.id === tab) + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+    setTab(next.id);
+    document.getElementById(`stats-tab-${next.id}`)?.focus();
+  };
+
+  return (
+    <div>
+      <SellerHeader
+        title="Statistiques"
+        description={tab === 'products'
+          ? 'Visites, contacts et ventes de chacun de vos produits.'
+          : "Vos ventes depuis l'ouverture de la boutique."}
+      />
+
+      <div role="tablist" aria-label="Statistiques" className="mb-6 flex gap-1 border-b border-gray-200" onKeyDown={onKeyDown}>
+        {TABS.map(t => (
+          <button
+            key={t.id}
+            id={`stats-tab-${t.id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-controls={`stats-panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px px-4 py-2.5 border-b-2 text-sm font-bold transition-colors ${
+              tab === t.id ? 'border-purple-700 text-purple-950' : 'border-transparent text-gray-600 hover:text-purple-950'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id={`stats-panel-${tab}`} aria-labelledby={`stats-tab-${tab}`}>
+        {tab === 'products' ? <SellerProductStats user={user} /> : <SalesStats user={user} />}
+      </div>
+    </div>
+  );
+};
+
+const SalesStats = ({ user }) => {
   const [analyticsData, setAnalyticsData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -109,8 +161,6 @@ const SellerAnalytics = (props) => {
 
   return (
     <div>
-      <SellerHeader title="Statistiques" description="Vos ventes depuis l'ouverture de la boutique." />
-
       {error && (
         <p className="adm-card p-5 mb-6 text-red-700">Impossible de charger les statistiques. Rechargez la page pour réessayer.</p>
       )}
