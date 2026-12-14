@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { api, formatFCFA, OPERATOR_STYLE, TEXT } from '../../lib/documents';
 import { BusyLabel } from '../ui/Spinner';
+import MobileMoneyPay, { useMobilePayConfig } from '../payments/MobileMoneyPay';
 
 // Numéro affiché par groupes : 237 699 11 22 33
 const prettyNumber = (digits = '') => {
@@ -10,10 +11,59 @@ const prettyNumber = (digits = '') => {
 };
 
 /**
- * Paiement manuel : l'acheteur envoie le montant au numéro Mobile Money de
- * Nengoo, puis saisit la référence de la transaction. L'équipe vérifie.
+ * Paiement en ligne (SasPay) quand il est activé : demande envoyée sur le
+ * téléphone, document débloqué dès la confirmation. Sinon, paiement manuel :
+ * l'acheteur envoie le montant au numéro Mobile Money de Nengoo, puis saisit
+ * la référence de la transaction, et l'équipe vérifie.
  */
-const PaymentModal = ({ doc, user, language, onClose, onSent }) => {
+const PaymentModal = (props) => {
+  const config = useMobilePayConfig();
+  const { doc, user, language, onClose, onPaid } = props;
+  const titleId = useId();
+  const t = TEXT[language];
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!config?.enabled) return undefined;
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [config, onClose]);
+
+  if (!config) return null;
+  if (!config.enabled) return <ManualPaymentModal {...props} />;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={() => !busy && onClose()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 text-left"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4 mb-5">
+          <div>
+            <h2 id={titleId} className="text-xl font-bold text-purple-950">{t.payTitle}</h2>
+            <p className="mt-1 text-sm text-gray-700">{doc.title} · {formatFCFA(doc.price)}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label={t.cancel} className="!min-h-0 !min-w-0 w-9 h-9 rounded-full hover:bg-gray-100 text-gray-600">✕</button>
+        </div>
+        <MobileMoneyPay
+          amount={doc.price}
+          startPath={`/documents/${doc.id}/mobile-payment`}
+          defaultPhone={user?.whatsapp || ''}
+          language={language}
+          onBusyChange={setBusy}
+          onPaid={onPaid}
+        />
+        <p className="mt-4 text-xs text-gray-500">{t.noRefund}</p>
+      </div>
+    </div>
+  );
+};
+
+const ManualPaymentModal = ({ doc, user, language, onClose, onSent }) => {
   const t = TEXT[language];
   const titleId = useId();
   const [info, setInfo] = useState(null);
