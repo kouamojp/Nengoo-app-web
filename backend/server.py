@@ -83,6 +83,7 @@ from promo import PromoError, compute_discounts as compute_promo_discounts, desc
 from product_search import normalize_query, search_products, search_products_detailed
 import product_listing
 from geocode import distance_km
+from s3_cache import watch_upload
 from image_variants import (aligned_variants, refresh_product_variants, refresh_hero_variants,
                             hero_variants_missing, known_hero_sources, hero_sources)
 from sms import order_created_text, order_status_text, send_sms
@@ -1346,7 +1347,7 @@ async def generate_presigned_url(request: PresignedUrlRequest):
             ExpiresIn=3600  # URL expires in 1 hour
         )
         public_url = f"https://{bucket_name}.s3.{aws_region}.amazonaws.com/{object_name}"
-        
+        watch_upload(object_name)  # en-tête de cache dès l'arrivée du fichier (s3_cache.py)
         return PresignedUrlResponse(uploadUrl=response, publicUrl=public_url)
     except ClientError as e:
         logging.error(e)
@@ -4511,7 +4512,7 @@ async def generate_presigned_url(request: PresignedUrlRequest):
             ExpiresIn=3600  # URL expires in 1 hour
         )
         public_url = f"https://{bucket_name}.s3.{aws_region}.amazonaws.com/{object_name}"
-        
+        watch_upload(object_name)  # en-tête de cache dès l'arrivée du fichier (s3_cache.py)
         return PresignedUrlResponse(uploadUrl=response, publicUrl=public_url)
     except ClientError as e:
         logging.error(e)

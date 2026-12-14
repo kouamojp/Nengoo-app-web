@@ -85,11 +85,10 @@ def make_variants(s3, settings: dict, url: str, cache_original: bool = True) -> 
         s3.put_object(Bucket=bucket, Key=target, Body=resize_to_webp(data, width),
                       ContentType="image/webp", CacheControl=CACHE_CONTROL)
         result[field] = public_url(settings, target)
-    if cache_original and original.get("CacheControl") != CACHE_CONTROL:
+    if cache_original:
         # Même contenu, en-tête de cache ajouté (le nom de l'original change à chaque envoi)
-        s3.copy_object(Bucket=bucket, Key=key, CopySource={"Bucket": bucket, "Key": key},
-                       MetadataDirective="REPLACE", CacheControl=CACHE_CONTROL,
-                       ContentType=original.get("ContentType") or "image/jpeg")
+        from s3_cache import set_cache_header
+        set_cache_header(s3, bucket, key, original)
     return result
 
 
@@ -192,7 +191,10 @@ def make_hero_sources(s3, settings: dict, url: str) -> Dict[str, str]:
     key = key_from_url(url, bucket)
     if not key or key.startswith("uploads/variants/"):
         return {}
-    data = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+    original = s3.get_object(Bucket=bucket, Key=key)
+    data = original["Body"].read()
+    from s3_cache import set_cache_header
+    set_cache_header(s3, bucket, key, original)  # l'originale sert de repli à l'accueil
     srcsets = {"webp": [], "avif": []}
     for width in HERO_WIDTHS:
         img = _resized(data, width)

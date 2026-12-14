@@ -42,6 +42,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, s
 from pydantic import BaseModel, Field
 from pymongo.errors import BulkWriteError
 
+from s3_cache import watch_upload
 from image_variants import key_from_url, make_variants, public_url, s3_client, s3_settings, variant_key, WIDTHS
 from server import db, get_current_admin_role, get_current_seller_optional
 
@@ -482,6 +483,7 @@ async def upload_url(body: UploadRequest, actor: Actor = Depends(media_actor)):
         ticket = UploadTicket(uploadUrl=await storage.upload_url(key, mime), key=key, publicUrl=storage.url(key))
     except StorageUnavailable as error:
         raise unavailable(error)
+    watch_upload(key)  # en-tête de cache dès l'arrivée du fichier (s3_cache.py)
     # Seul celui qui a demandé l'envoi pourra ajouter ce fichier à la bibliothèque
     await db.media_uploads.insert_one({
         "key": key, "ownerId": actor.sellerId, "expiresAt": datetime.now(timezone.utc) + TICKET_TTL,
