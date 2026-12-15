@@ -94,6 +94,9 @@ from order_flow import RELEASES_STOCK, STATUSES as ORDER_STATUSES, check_transit
 from account_deletion import erase_buyer, erase_seller
 from rich_text import sanitize_description
 app.add_middleware(IdentityMiddleware)
+# Erreur imprévue : réponse 500 lisible par le site (sous CORS, comme IdentityMiddleware)
+from error_middleware import UnhandledErrorMiddleware  # noqa: E402
+app.add_middleware(UnhandledErrorMiddleware)
 import session_auth  # noqa: E402
 from session_auth import is_account, is_staff, require_account_or_staff, require_session, session_claims  # noqa: E402
 session_auth.install(app)

@@ -28,18 +28,25 @@ const AdminLogin = (props) => {
     setError('');
 
     try {
-      const response = await fetch(`${API_BASE_URL}/admins/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
+      let response;
+      try {
+        response = await fetch(`${API_BASE_URL}/admins/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(formData),
+        });
+      } catch {
+        // Aucune réponse lisible (« Failed to fetch ») : réseau coupé ou serveur injoignable
+        throw new Error("Impossible de joindre le serveur Nengoo. Vérifiez votre connexion Internet (essayez le Wi-Fi ou les données mobiles), puis réessayez.");
+      }
 
-      const data = await response.json();
+      // Réponse qui n'est pas du JSON (page d'erreur d'un intermédiaire…)
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Erreur de connexion');
+        throw new Error(data.detail || `Erreur de connexion (code ${response.status}). Réessayez dans un instant.`);
       }
       
       const adminUser = {
