@@ -291,6 +291,19 @@
     display: none;
   }
 
+  /* Barre de défilement discrète (liste des catégories du catalogue) */
+  .thin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db transparent;
+  }
+  .thin-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .thin-scrollbar::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 9999px;
+  }
+
   /* Full viewport height minus browser UI */
   .vh-screen-mobile {
     height: 100vh;

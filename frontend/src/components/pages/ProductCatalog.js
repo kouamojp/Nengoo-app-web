@@ -344,10 +344,11 @@ const ProductCatalog = (props) => {
         <div className="grid grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] gap-8">
           {/* Filtres (ordinateur) */}
           <aside className="hidden lg:block">
-            <div className="sticky top-24 space-y-8">
-              <nav aria-label={t.categories}>
+            <div className="sticky top-24 flex flex-col gap-8 max-h-[calc(100vh-7rem)]">
+              <nav aria-label={t.categories} className="flex flex-col min-h-0">
                 <h2 className="text-lg font-bold mb-3">{t.categories}</h2>
-                <ul className="space-y-0.5">
+                {/* Liste longue : elle défile seule, le bloc reste collé */}
+                <ul className="space-y-0.5 overflow-y-auto overscroll-contain min-h-0 -mx-1 px-1 pb-1 thin-scrollbar">
                   {[{ id: 'all', name: 'all', label: t.allCategories, count: catalogSize }, ...categoryOptions.map(cat => ({ id: cat.id, name: cat.name, label: categoryName(cat, language), count: familyCount(cat) }))].map(item => {
                     const active = item.id === 'all' ? selectedCategory === 'all' : selectedCategoryId === item.id;
                     const subs = activeParent?.id === item.id ? subcategoryOptions : [];

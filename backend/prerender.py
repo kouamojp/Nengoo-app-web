@@ -553,9 +553,9 @@ def catalog_page(categories: List[dict], counts: Dict[str, int], selected: Optio
         f'<input id="max-price" type="range" min="0" max="{max_allowed}" step="1000" value="{max_allowed}" class="w-full mt-3 accent-purple-700">'
         f'<div class="flex justify-between text-xs text-gray-500"><span>{price(0)}</span><span>{price(max_allowed)}</span></div></div>'
     )
-    aside = ('<aside class="hidden lg:block"><div class="sticky top-24 space-y-8">'
-             f'<nav aria-label="{T["categories"]}"><h2 class="text-lg font-bold mb-3">{T["categories"]}</h2>'
-             f'<ul class="space-y-0.5">{"".join(nav_items)}</ul></nav>{price_filter}</div></aside>')
+    aside = ('<aside class="hidden lg:block"><div class="sticky top-24 flex flex-col gap-8 max-h-[calc(100vh-7rem)]">'
+             f'<nav aria-label="{T["categories"]}" class="flex flex-col min-h-0"><h2 class="text-lg font-bold mb-3">{T["categories"]}</h2>'
+             f'<ul class="space-y-0.5 overflow-y-auto overscroll-contain min-h-0 -mx-1 px-1 pb-1 thin-scrollbar">{"".join(nav_items)}</ul></nav>{price_filter}</div></aside>')
 
     sub_chips = ""
     if subs:
